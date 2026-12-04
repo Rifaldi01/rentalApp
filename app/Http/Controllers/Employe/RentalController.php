@@ -44,202 +44,280 @@ class RentalController extends Controller
     /**
      * Menolak rental oleh gudang (jika tidak disetujui).
      */
+
     public function finis($id)
     {
-        DB::beginTransaction();
-
         try {
 
-            $rental = Rental::findOrFail($id);
+            DB::transaction(function () use ($id) {
 
-            /*
-            |--------------------------------------------------------------------------
-            | KEMBALIKAN SEMUA ITEM
-            |--------------------------------------------------------------------------
-            */
-            $itemIds = json_decode($rental->item_id, true) ?? [];
+                $rental = Rental::where('id', $id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            $returnedItems = json_decode(
-                $rental->returned_item_id,
-                true
-            ) ?? [];
+                /*
+                |--------------------------------------------------------------------------
+                | KEMBALIKAN ITEM
+                |--------------------------------------------------------------------------
+                */
+                $itemIds = json_decode(
+                    $rental->item_id ?? '[]',
+                    true
+                ) ?? [];
 
-            foreach ($itemIds as $itemId) {
+                $returnedItems = json_decode(
+                    $rental->returned_item_id ?? '[]',
+                    true
+                ) ?? [];
 
-                $itemIdString = (string) $itemId;
+                foreach ($itemIds as $itemId) {
 
-                // Jika belum pernah dikembalikan
-                if (!in_array($itemIdString, $returnedItems)) {
+                    $itemIdString = (string) $itemId;
 
-                    $item = Item::find($itemId);
+                    if (!in_array($itemIdString, $returnedItems, true)) {
 
-                    if ($item) {
-                        $item->status = 0; // tersedia
-                        $item->save();
+                        $item = Item::where('id', $itemId)
+                            ->lockForUpdate()
+                            ->first();
+
+                        if ($item) {
+                            $item->status = 0;
+                            $item->save();
+                        }
+
+                        $returnedItems[] = $itemIdString;
+                    }
+                }
+
+                $rental->returned_item_id = json_encode(
+                    array_values(array_unique($returnedItems))
+                );
+
+                /*
+                |--------------------------------------------------------------------------
+                | KEMBALIKAN ACCESSORIES YANG BELUM KEMBALI
+                |--------------------------------------------------------------------------
+                */
+                $accessoriesCategories = AccessoriesCategory::where(
+                    'rental_id',
+                    $rental->id
+                )
+                    ->lockForUpdate()
+                    ->get();
+
+                foreach ($accessoriesCategories as $accesCat) {
+
+                    $qtyBelumKembali = (int) $accesCat->accessories_quantity;
+
+                    // Tidak ada sisa barang, jangan update stok lagi
+                    if ($qtyBelumKembali <= 0) {
+                        continue;
                     }
 
-                    $returnedItems[] = $itemIdString;
-                }
-            }
-
-            $rental->returned_item_id = json_encode(
-                array_values(array_unique($returnedItems))
-            );
-
-            /*
-            |--------------------------------------------------------------------------
-            | KEMBALIKAN SEMUA ACCESSORIES
-            |--------------------------------------------------------------------------
-            */
-            $accessoriesCategories = AccessoriesCategory::where(
-                'rental_id',
-                $rental->id
-            )->get();
-
-            foreach ($accessoriesCategories as $accesCat) {
-
-                $qtyBelumKembali = (int) $accesCat->accessories_quantity;
-
-                if ($qtyBelumKembali > 0) {
-
-                    $accessories = Accessories::find(
+                    $accessories = Accessories::where(
+                        'id',
                         $accesCat->accessories_id
-                    );
+                    )
+                        ->lockForUpdate()
+                        ->first();
 
-                    if ($accessories) {
-                        $accessories->stok += $qtyBelumKembali;
-                        $accessories->save();
+                    if (!$accessories) {
+                        throw new \Exception(
+                            'Master accessories tidak ditemukan: '
+                            . $accesCat->accessories_id
+                        );
                     }
 
+                    // Tambahkan stok sesuai sisa yang belum kembali
+                    $accessories->stok =
+                        (int) ($accessories->stok ?? 0) + $qtyBelumKembali;
+
+                    $accessories->save();
+
+                    // Catat jumlah yang telah dikembalikan
                     $accesCat->kembali =
-                        ($accesCat->kembali ?? 0)
-                        + $qtyBelumKembali;
+                        (int) ($accesCat->kembali ?? 0) + $qtyBelumKembali;
+
+                    // Sisa pinjaman menjadi nol
+                    $accesCat->accessories_quantity = 0;
+                    $accesCat->status_acces = 0;
+
+                    $accesCat->save();
                 }
 
-                $accesCat->accessories_quantity = 0;
-                $accesCat->status_acces = 0;
-                $accesCat->save();
-            }
-
-            /*
-            |--------------------------------------------------------------------------
-            | SELESAIKAN RENTAL
-            |--------------------------------------------------------------------------
-            */
-            $rental->status = 0;
-            $rental->updated_at = now();
-            $rental->save();
-
-            DB::commit();
+                /*
+                |--------------------------------------------------------------------------
+                | SELESAIKAN RENTAL
+                |--------------------------------------------------------------------------
+                */
+                $rental->status = 0;
+                $rental->updated_at = now();
+                $rental->save();
+            });
 
             return back()->withSuccess(
                 'Semua item dan accessories berhasil dikembalikan.'
             );
 
-        } catch (\Exception $e) {
-
-            DB::rollBack();
+        } catch (\Throwable $e) {
 
             return back()->withErrors([
                 'error' => $e->getMessage()
             ]);
         }
     }
+
     public function kembali(Request $request, $id)
     {
-        $rental = Rental::findOrFail($id);
+        try {
+            DB::transaction(function () use ($request, $id) {
 
-        $returnedItems = json_decode(
-            $rental->returned_item_id,
-            true
-        ) ?? [];
+                // Kunci data rental agar tidak diproses bersamaan
+                $rental = Rental::where('id', $id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-        /*
-        |--------------------------------------------------------------------------
-        | ITEM
-        |--------------------------------------------------------------------------
-        */
-        if ($request->has('items')) {
+                $returnedItems = json_decode(
+                    $rental->returned_item_id ?? '[]',
+                    true
+                ) ?? [];
 
-            foreach ($request->items as $data) {
+                /*
+                |--------------------------------------------------------------------------
+                | PENGEMBALIAN ITEM
+                |--------------------------------------------------------------------------
+                */
+                if ($request->has('items')) {
 
-                $item = Item::find($data['id']);
+                    foreach ($request->items as $data) {
 
-                if (!$item || !isset($data['status'])) {
-                    continue;
+                        $item = Item::where('id', $data['id'])
+                            ->lockForUpdate()
+                            ->first();
+
+                        if (!$item || !isset($data['status'])) {
+                            continue;
+                        }
+
+                        $item->status = $data['status'];
+                        $item->save();
+
+                        $itemId = (string) $item->id;
+
+                        if (!in_array($itemId, $returnedItems, true)) {
+                            $returnedItems[] = $itemId;
+                        }
+                    }
+
+                    $rental->returned_item_id = json_encode(
+                        array_values(array_unique($returnedItems))
+                    );
                 }
 
-                // Simpan status item global
-                $item->status = $data['status'];
-                $item->save();
+                /*
+                |--------------------------------------------------------------------------
+                | PENGEMBALIAN ACCESSORIES
+                |--------------------------------------------------------------------------
+                */
+                if ($request->has('accessories')) {
 
-                // Simpan riwayat pengembalian per rental
-                $itemId = (string) $item->id;
+                    foreach ($request->accessories as $data) {
 
-                if (!in_array($itemId, $returnedItems)) {
-                    $returnedItems[] = $itemId;
+                        $jumlahKembali = (int) ($data['kembali'] ?? 0);
+
+                        if ($jumlahKembali <= 0) {
+                            continue;
+                        }
+
+                        // Ambil baris accessories_categories berdasarkan ID
+                        $accesCat = AccessoriesCategory::where(
+                            'id',
+                            $data['id']
+                        )
+                            ->where('rental_id', $rental->id)
+                            ->lockForUpdate()
+                            ->first();
+
+                        if (!$accesCat) {
+                            throw new \Exception(
+                                'Data accessories rental tidak ditemukan.'
+                            );
+                        }
+
+                        // Jumlah yang masih dipinjam
+                        $qtyDipinjam = (int) $accesCat->accessories_quantity;
+
+                        // Validasi jumlah pengembalian
+                        if ($jumlahKembali > $qtyDipinjam) {
+                            throw new \Exception(
+                                'Jumlah pengembalian melebihi jumlah accessories yang masih dipinjam: '
+                                . ($accesCat->accessories_id)
+                            );
+                        }
+
+                        // Ambil data stok accessories dan kunci barisnya
+                        $acces = Accessories::where(
+                            'id',
+                            $accesCat->accessories_id
+                        )
+                            ->lockForUpdate()
+                            ->first();
+
+                        if (!$acces) {
+                            throw new \Exception(
+                                'Data master accessories tidak ditemukan.'
+                            );
+                        }
+
+                        /*
+                         * UPDATE JUMLAH PENGEMBALIAN
+                         */
+                        $accesCat->kembali =
+                            (int) ($accesCat->kembali ?? 0)
+                            + $jumlahKembali;
+
+                        /*
+                         * KURANGI JUMLAH YANG MASIH DIPINJAM
+                         */
+                        $accesCat->accessories_quantity =
+                            $qtyDipinjam - $jumlahKembali;
+
+                        /*
+                         * UPDATE STATUS
+                         */
+                        if ($accesCat->accessories_quantity == 0) {
+                            $accesCat->status_acces = 0;
+                        }
+
+                        $accesCat->save();
+
+                        /*
+                         * TAMBAHKAN STOK MASTER
+                         */
+                        $acces->stok =
+                            (int) ($acces->stok ?? 0) + $jumlahKembali;
+
+                        $acces->save();
+                    }
                 }
-            }
 
-            $rental->returned_item_id = json_encode(
-                array_unique($returnedItems)
+                $rental->save();
+            });
+
+            return back()->with(
+                'success',
+                'Data pengembalian berhasil diperbarui.'
             );
+
+        } catch (\Throwable $e) {
+
+            return back()->withErrors([
+                'error' => $e->getMessage()
+            ]);
         }
-
-        /*
-        |--------------------------------------------------------------------------
-        | ACCESSORIES
-        |--------------------------------------------------------------------------
-        */
-        if ($request->has('accessories')) {
-
-            foreach ($request->accessories as $data) {
-
-                $jumlahKembali = (int)($data['kembali'] ?? 0);
-
-                if ($jumlahKembali <= 0) {
-                    continue;
-                }
-
-                $accesCat = AccessoriesCategory::find($data['id']);
-
-                if (!$accesCat) {
-                    continue;
-                }
-
-                $accesCat->kembali =
-                    ($accesCat->kembali ?? 0) + $jumlahKembali;
-
-                $accesCat->accessories_quantity =
-                    max(0, $accesCat->accessories_quantity - $jumlahKembali);
-
-                if ($accesCat->accessories_quantity == 0) {
-                    $accesCat->status_acces = 0;
-                }
-
-                $accesCat->save();
-
-                $acces = Accessories::find(
-                    $accesCat->accessories_id
-                );
-
-                if ($acces) {
-                    $acces->stok =
-                        ($acces->stok ?? 0) + $jumlahKembali;
-
-                    $acces->save();
-                }
-            }
-        }
-
-        $rental->save();
-
-        return back()->with(
-            'success',
-            'Data pengembalian berhasil diperbarui.'
-        );
     }
-    public function hsty()
+
+    public function hsty(Request $request)
     {
         // Tahun dipilih user (jika ada)
         $tahun = $request->tahun ?? date('Y');
