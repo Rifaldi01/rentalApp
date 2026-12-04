@@ -17,11 +17,11 @@
                     <tbody>
                     @foreach($ins as $key => $data)
                         <tr>
-                            <td>{{$key +1}}</td>
-                            <td>{{formatId($data->created_at)}}</td>
-                            <td>{{$data->item->name}}</td>
-                            <td>{{$data->item->no_seri}}</td>
-                            <td>{{$data->description}}</td>
+                            <td>{{ $key + 1 }}</td>
+                            <td>{{ formatId($data->created_at) }}</td>
+                            <td>{{ $data->item?->name ?? '-' }}</td>
+                            <td>{{ $data->item?->no_seri ?? '-' }}</td>
+                            <td>{{ $data->description }}</td>
                         </tr>
                     @endforeach
                     </tbody>
