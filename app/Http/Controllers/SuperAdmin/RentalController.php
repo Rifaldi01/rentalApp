@@ -161,11 +161,25 @@ class RentalController extends Controller
         $isEdit = $rental->exists; // Cek apakah ini proses edit
 
         // Jika sedang mengedit, ambil data jumlah aksesori sebelumnya
-        $previousAccessoriesData = []; // Array untuk menyimpan data aksesori sebelumnya
+        $previousAccessoriesData = [];
+        $previousReturnedData = [];
+        $previousAccessoriesRows = collect();
+
         if ($isEdit) {
-            $previousAccessories = AccessoriesCategory::where('rental_id', $rental->id)->get();
-            foreach ($previousAccessories as $previousAccessory) {
-                $previousAccessoriesData[$previousAccessory->accessories_id] = $previousAccessory->accessories_quantity;
+            $previousAccessoriesRows = AccessoriesCategory::withTrashed()
+                ->where('rental_id', $rental->id)
+                ->get();
+
+            foreach ($previousAccessoriesRows as $previousAccessory) {
+                $accessoryId = $previousAccessory->accessories_id;
+                $previousReturnedData[$accessoryId] =
+                    ($previousReturnedData[$accessoryId] ?? 0) + (int) ($previousAccessory->kembali ?? 0);
+
+                if (!$previousAccessory->trashed()) {
+                    $previousAccessoriesData[$accessoryId] =
+                        ($previousAccessoriesData[$accessoryId] ?? 0)
+                        + (int) $previousAccessory->accessories_quantity;
+                }
             }
         }
 
@@ -185,7 +199,10 @@ class RentalController extends Controller
         $rental->ongkir = $request->input('ongkir');
         $rental->diskon = $request->input('diskon');
         $rental->date_pay = $request->input('date_pay');
-        $rental->status = 1;
+        // Jangan mengubah status ketika edit, terutama rental yang sudah selesai.
+        if (!$isEdit) {
+            $rental->status = 1;
+        }
 
         // Proses gambar jika ada
         if ($request->hasFile('image')) {
@@ -214,35 +231,88 @@ class RentalController extends Controller
 
         $rental->save();
 
-        $accessoriesData = [];
+        $newAccessoriesData = [];
         foreach ($accessories as $index => $accessoryId) {
-            $quantity = isset($quantities[$index]) ? $quantities[$index] : 0;
-            $accessory = Accessories::find($accessoryId);
-
-            if ($accessory) {
-                $previousQuantity = $previousAccessoriesData[$accessoryId] ?? 0; // Ambil jumlah aksesori sebelumnya
-                $stockChange = $previousQuantity - $quantity; // Hitung perubahan stok
-
-                // Jika stok tidak mencukupi, tampilkan pesan error
-                if ($accessory->stok + $stockChange < 0) {
-                    return redirect()->back()->withErrors(['message' => 'Stok tidak mencukupi untuk aksesori ' . $accessory->name]);
-                }
-
-                $accessoriesData[] = [
-                    'rental_id' => $rental->id,
-                    'accessories_id' => $accessoryId,
-                    'accessories_quantity' => $quantity
-                ];
-
-                $accessory->stok += $stockChange; // Update stok aksesori
-                $accessory->save();
+            if (empty($accessoryId)) {
+                continue;
             }
+
+            $quantity = (int) ($quantities[$index] ?? 0);
+            if ($quantity < 0) {
+                return back()->withErrors(['message' => 'Jumlah accessories tidak valid.']);
+            }
+
+            $newAccessoriesData[$accessoryId] =
+                ($newAccessoriesData[$accessoryId] ?? 0) + $quantity;
         }
 
-        // Update kategori aksesori
-        AccessoriesCategory::where('rental_id', $rental->id)->delete();
-        AccessoriesCategory::insert($accessoriesData);
+        $allAccessoryIds = array_unique(array_merge(
+            array_keys($previousAccessoriesData),
+            array_keys($previousReturnedData),
+            array_keys($newAccessoriesData)
+        ));
 
+        foreach ($allAccessoryIds as $accessoryId) {
+            $quantity = (int) ($newAccessoriesData[$accessoryId] ?? 0);
+            $oldQuantity = (int) ($previousAccessoriesData[$accessoryId] ?? 0);
+            $accessory = Accessories::find($accessoryId);
+
+            if (!$accessory) {
+                return back()->withErrors([
+                    'message' => 'Accessories dengan ID ' . $accessoryId . ' tidak ditemukan.',
+                ]);
+            }
+
+            // Stok rental selesai sudah dikembalikan, jangan dihitung dua kali.
+            if (!($isEdit && (int) $rental->status === 0)) {
+                $stockChange = $oldQuantity - $quantity;
+                if ((int) $accessory->stok + $stockChange < 0) {
+                    return back()->withErrors([
+                        'message' => 'Stok tidak mencukupi untuk aksesori ' . $accessory->name,
+                    ]);
+                }
+
+                $accessory->stok += $stockChange;
+                $accessory->save();
+            }
+
+            $rows = $previousAccessoriesRows
+                ->where('accessories_id', $accessoryId)
+                ->sortBy('id')
+                ->values();
+
+            $returnedQuantity = (int) ($previousReturnedData[$accessoryId] ?? 0);
+
+            if ($rows->isEmpty()) {
+                if ($quantity > 0) {
+                    AccessoriesCategory::create([
+                        'rental_id' => $rental->id,
+                        'accessories_id' => $accessoryId,
+                        'accessories_quantity' => $quantity,
+                        'kembali' => 0,
+                        'status_acces' => 1,
+                    ]);
+                }
+                continue;
+            }
+
+            // Pulihkan record utama agar riwayat pengembalian tetap melekat.
+            $primaryRow = $rows->first();
+            if ($primaryRow->trashed()) {
+                $primaryRow->restore();
+            }
+
+            $primaryRow->kembali = $returnedQuantity;
+            $primaryRow->accessories_quantity = $quantity;
+            $primaryRow->status_acces = $quantity > 0 ? 1 : 0;
+            $primaryRow->save();
+
+            foreach ($rows->skip(1) as $duplicateRow) {
+                if (!$duplicateRow->trashed()) {
+                    $duplicateRow->delete();
+                }
+            }
+        }
         // Update status item
         $newItemIds = $request->input('item_id');
         $itemsToDeactivate = array_diff($previousItemIds, $newItemIds); // Item yang sebelumnya ada tapi tidak dipilih lagi
