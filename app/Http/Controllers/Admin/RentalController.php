@@ -319,14 +319,32 @@ class RentalController extends Controller
                      */
 
                     $previousAccessoriesData = [];
-                    if ($isEdit) {$previousAccessories = AccessoriesCategory::where('rental_id', $rental->id)->get();
-                        foreach ($previousAccessories as $previousAccessory) {
+                    $previousReturnedData = [];
+                    $previousAccessoriesRows = collect();
+
+                    if ($isEdit) {
+                        // Baca record aktif dan soft-deleted agar riwayat pengembalian
+                        // dari versi lama yang pernah dihapus tetap dapat dipulihkan.
+                        $previousAccessoriesRows = AccessoriesCategory::withTrashed()
+                            ->where('rental_id', $rental->id)
+                            ->lockForUpdate()
+                            ->get();
+
+                        foreach ($previousAccessoriesRows as $previousAccessory) {
                             $accessoryId = $previousAccessory->accessories_id;
-                            if (!isset($previousAccessoriesData[$accessoryId])) {
-                                $previousAccessoriesData[$accessoryId] = 0;
+
+                            if (!isset($previousReturnedData[$accessoryId])) {
+                                $previousReturnedData[$accessoryId] = 0;
                             }
-                            $previousAccessoriesData[$accessoryId] +=
-                                (int) $previousAccessory->accessories_quantity;
+                            $previousReturnedData[$accessoryId] += (int) ($previousAccessory->kembali ?? 0);
+
+                            // Hanya stok yang masih dipinjam dari record aktif yang
+                            // diperhitungkan sebagai jumlah lama.
+                            if (!$previousAccessory->trashed()) {
+                                $previousAccessoriesData[$accessoryId] =
+                                    ($previousAccessoriesData[$accessoryId] ?? 0)
+                                    + (int) $previousAccessory->accessories_quantity;
+                            }
                         }
                     }
 
@@ -364,6 +382,12 @@ class RentalController extends Controller
                         $oldQuantity = (int) ($previousAccessoriesData[$accessoryId] ?? 0);
                         $newQuantity = (int) ($newAccessoriesData[$accessoryId] ?? 0);
                         $currentStock = (int) $accessory->stok;
+
+                        // Stok rental berstatus selesai sudah dikembalikan saat proses
+                        // finish, sehingga pengeditan administratif tidak boleh mengubahnya.
+                        if ($isEdit && (int) $rental->status === 0) {
+                            continue;
+                        }
                         $availableStock = $currentStock + $oldQuantity;
                         if ($availableStock < $newQuantity) {
                             throw ValidationException::withMessages([
@@ -428,7 +452,11 @@ class RentalController extends Controller
                     $rental->biaya_ganti = $request->input('biaya_ganti') ?? 0;
                     $rental->keterangan_item = $request->input('keterangan_item');
                     $rental->keterangan_acces = $request->input('keterangan_acces');
-                    $rental->status = 3;
+                    // Status rental hanya diatur saat pembuatan baru. Edit tidak boleh
+                    // mengaktifkan kembali rental yang sudah selesai/diproses.
+                    if (!$isEdit) {
+                        $rental->status = 3;
+                    }
 
                     /*
                      * created_at hanya diisi saat membuat rental baru.
@@ -481,17 +509,54 @@ class RentalController extends Controller
                     |--------------------------------------------------------------------------
                     */
 
-                    AccessoriesCategory::where('rental_id', $rental->id)->delete();
-                    $accessoriesData = [];
-                    foreach ($newAccessoriesData as $accessoryId => $quantity) {
-                        $accessoriesData[] = [
-                            'rental_id' => $rental->id,
-                            'accessories_id' => $accessoryId,
-                            'accessories_quantity' => $quantity,
-                        ];
-                    }
-                    if (!empty($accessoriesData)) {
-                        AccessoriesCategory::insert($accessoriesData);
+                    // Sinkronkan detail tanpa menghapus riwayat pengembalian.
+                    // Satu record aktif dipertahankan per rental + accessories.
+                    $allAccessoryIds = array_unique(array_merge(
+                        array_keys($previousAccessoriesData),
+                        array_keys($previousReturnedData),
+                        array_keys($newAccessoriesData)
+                    ));
+
+                    foreach ($allAccessoryIds as $accessoryId) {
+                        $rows = $previousAccessoriesRows
+                            ->where('accessories_id', $accessoryId)
+                            ->sortBy('id')
+                            ->values();
+
+                        $quantity = (int) ($newAccessoriesData[$accessoryId] ?? 0);
+                        $returnedQuantity = (int) ($previousReturnedData[$accessoryId] ?? 0);
+
+                        if ($rows->isEmpty()) {
+                            if ($quantity > 0) {
+                                AccessoriesCategory::create([
+                                    'rental_id' => $rental->id,
+                                    'accessories_id' => $accessoryId,
+                                    'accessories_quantity' => $quantity,
+                                    'kembali' => 0,
+                                    'status_acces' => 1,
+                                ]);
+                            }
+                            continue;
+                        }
+
+                        // Gunakan record tertua sebagai record utama. Ini juga
+                        // memulihkan record historis yang sebelumnya terkena soft delete.
+                        $primaryRow = $rows->first();
+                        if ($primaryRow->trashed()) {
+                            $primaryRow->restore();
+                        }
+
+                        $primaryRow->kembali = $returnedQuantity;
+                        $primaryRow->accessories_quantity = $quantity;
+                        $primaryRow->status_acces = $quantity > 0 ? 1 : 0;
+                        $primaryRow->save();
+
+                        // Rapikan duplikasi record lama tanpa menghapus permanen.
+                        foreach ($rows->skip(1) as $duplicateRow) {
+                            if (!$duplicateRow->trashed()) {
+                                $duplicateRow->delete();
+                            }
+                        }
                     }
 
                     /*
