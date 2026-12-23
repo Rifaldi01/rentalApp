@@ -51,6 +51,7 @@ class AccessoriesSaleController extends Controller
                 BarangKeluar::create([
                     'accessories_id' => $accId,
                     'qty' => $request->qty[$index],
+                    'created_at' => $request->created_at[$index] ?? now(),
                     'description' => $request->description[$index],
                 ]);
 

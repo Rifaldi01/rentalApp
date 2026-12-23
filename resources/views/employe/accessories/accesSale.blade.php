@@ -88,7 +88,7 @@
                         <div id="dynamic-fields">
                             {{-- Field awal --}}
                             <div class="row align-items-end mt-2 dynamic-row">
-                                <div class="col-md-5">
+                                <div class="col-md-3">
                                     <label class="form-label">Aksesories</label>
                                     <select name="accessories_id[]" class="form-select single-select-field" data-placeholder="--Pilih Aksesoris--">
                                         <option value="">--Pilih Aksesoris--</option>
@@ -102,11 +102,15 @@
                                     <label class="form-label">Qty</label>
                                     <input type="number" class="form-control" name="qty[]" required>
                                 </div>
+
                                 <div class="col-md-3">
+                                    <label class="form-label">Tanggal</label>
+                                    <input class="form-control" type="date" name="created_at[]" >
+                                </div>
+                                <div class="col-md-10 mt-2">
                                     <label class="form-label">Keterangan</label>
                                     <textarea class="form-control" name="description[]" required></textarea>
                                 </div>
-
                                 <div class="col-md-2 text-center">
                                     <button class="btn btn-danger remove-field mt-4" type="button">
                                         <i class="bx bx-trash"></i>
@@ -145,30 +149,38 @@
             // Template row baru
             function newDynamicRow() {
                 return `
+
         <div class="row align-items-end mt-2 dynamic-row">
-            <div class="col-md-5">
-                <label class="form-label">Aksesoris</label>
-                <select name="accessories_id[]" class="form-select single-select-field" data-placeholder="--Pilih Aksesoris--">
-                    <option value="">--Pilih Aksesoris--</option>
-                    @foreach($accessories as $acc)
+        <hr>
+           <div class="col-md-3 mt-3">
+                                    <label class="form-label">Aksesories</label>
+                                    <select name="accessories_id[]" class="form-select single-select-field" data-placeholder="--Pilih Aksesoris--">
+                                        <option value="">--Pilih Aksesoris--</option>
+                                        @foreach($accessories as $acc)
                 <option value="{{ $acc->id }}">{{ $acc->name }}</option>
-                    @endforeach
+                                        @endforeach
                 </select>
             </div>
+
             <div class="col-md-2">
                 <label class="form-label">Qty</label>
                 <input type="number" class="form-control" name="qty[]" required>
             </div>
+
             <div class="col-md-3">
-              <label class="form-label">Keterangan</label>
-              <textarea class="form-control" name="description[]" required></textarea>
+                <label class="form-label">Tanggal</label>
+                <input class="form-control" type="date" name="created_at[]" >
+            </div>
+            <div class="col-md-10 mt-2">
+                <label class="form-label">Keterangan</label>
+                <textarea class="form-control" name="description[]" required></textarea>
             </div>
             <div class="col-md-2 text-center">
                 <button class="btn btn-danger remove-field mt-4" type="button">
                     <i class="bx bx-trash"></i>
                 </button>
             </div>
-        </div>`;
+</div>`;
             }
 
             // Tambah field baru
