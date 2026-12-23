@@ -499,7 +499,7 @@
                                                     <input type="number"
                                                            class="form-control"
                                                            name="accessories_quantity[]"
-                                                           min="1"
+                                                           min="{{ isset($rentals) ? 0 : 1 }}"
                                                            value="{{ $accessoryRow['accessories_quantity'] }}"
                                                            required>
                                                 </div>
