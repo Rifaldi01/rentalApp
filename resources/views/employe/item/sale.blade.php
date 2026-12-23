@@ -16,6 +16,7 @@
                     <thead>
                     <tr>
                         <th width="2%">No</th>
+                        <th>Tanggal</th>
                         <th>Nama</th>
                         <th>No Seri</th>
                         <th class="text-center">Gambar</th>
@@ -27,6 +28,7 @@
                     <tr>
                         @foreach($sale as $key => $data)
                             <td>{{$key +1}}</td>
+                            <td>{{formatId($data->created_at)}}</td>
                             <td>
                                 {{$data->item->name}}
                             </td>
