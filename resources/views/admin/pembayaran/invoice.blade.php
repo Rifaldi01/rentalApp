@@ -350,41 +350,6 @@
         @endif
     </div>
 
-    {{-- ACCESSORIES --}}
-    <div class="section">
-        <div class="section-title">Daftar Accessories Rental</div>
-
-        <table>
-            <thead>
-            <tr>
-                <th width="45">No</th>
-                <th>Nama Accessories</th>
-
-                <th class="text-center">Jumlah</th>
-            </tr>
-            </thead>
-            <tbody>
-            @forelse($accessories as $index => $row)
-                <tr>
-                    <td class="text-center">{{ $index + 1 }}</td>
-                    <td>{{ $row->accessory->name ?? 'Accessories dihapus' }}</td>
-
-                    <td class="text-center">{{ $row->accessories_quantity ?? 0 }}</td>
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="4" class="text-center">Tidak ada accessories.</td>
-                </tr>
-            @endforelse
-            </tbody>
-        </table>
-
-        @if($rentals->keterangan_acces)
-            <div style="margin-top:8px">
-                <strong>Catatan:</strong> {{ $rentals->keterangan_acces }}
-            </div>
-        @endif
-    </div>
 
     {{-- SUMMARY --}}
     <div class="section">
