@@ -267,7 +267,8 @@ class PembayaranController extends Controller
             // Hapus histori cicilan.
             $payment->delete();
 
-            // Kembalikan nominal cicilan ke sisa tagihan.
+            // Kurangi total yang sudah dibayar, kembalikan ke sisa tagihan.
+            $rental->nominal_in  = max(0, (int) $rental->nominal_in - $nominalDihapus);
             $rental->nominal_out = (int) $rental->nominal_out + $nominalDihapus;
             $rental->save();
 
