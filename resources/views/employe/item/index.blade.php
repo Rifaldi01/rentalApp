@@ -168,6 +168,10 @@
                                                     <div class="modal-body">
                                                         <input value="{{ $data->id }}" type="hidden" name="item_id"
                                                                class="form-control">
+                                                        <label class="col-form-label">Tanggal</label>
+                                                        <input name="created_at" type="text" class="form-control datepicker"
+                                                                  placeholder="Enter Date" autocomplete="off">
+
                                                         <label class="col-form-label">Description</label>
                                                         <textarea name="descript" class="form-control"
                                                                   placeholder="Enter Description"></textarea>
@@ -195,10 +199,17 @@
 @endsection
 
 @push('head')
+    <link href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css" rel="stylesheet"/>
 @endpush
 
 @push('js')
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
     <script>
+        $('.datepicker').flatpickr({
+            dateFormat: 'Y-m-d',
+            allowInput: true
+        });
         $(document).ready(function() {
             var table = $('#example4').DataTable();
 
