@@ -99,8 +99,9 @@ class ReportController extends Controller
 
                 $diskon = $rental->diskon ?? 0;
                 $ppn = $rental->ppn ?? 0;
+                $biayaganti = $rental->biaya_ganti ?? 0;
 
-                return ($rental->total_invoice ?? 0) - $ppn - $diskon;
+                return ($rental->total_invoice ?? 0) - $ppn - $diskon - $biayaganti;
             });
         });
 
@@ -221,8 +222,9 @@ class ReportController extends Controller
         $total = $cicilan->groupBy('id')->map(function ($group) {
             return $group->sum(function ($item) {
                 $diskon = $item->rental?->diskon ?? 0; // Gunakan null-safe operator dan fallback 0
-                $ppn = $item->rental?->ppn ?? 0; // Gunakan null-safe operator dan fallback 0
-                return $item->rental->total_invoice - $ppn - $diskon;
+                $ppn = $item->rental?->ppn ?? 0;
+                $biayaganti = $rental->biaya_ganti ?? 0;// Gunakan null-safe operator dan fallback 0
+                return $item->rental->total_invoice - $ppn - $diskon - $biayaganti;
             });
         });
         $totalfee = $cicilan
@@ -330,7 +332,8 @@ class ReportController extends Controller
             return $group->sum(function ($item) {
                 $diskon = $item->rental?->diskon ?? 0; // Gunakan null-safe operator dan fallback 0
                 $ppn = $item->rental?->ppn ?? 0; // Gunakan null-safe operator dan fallback 0
-                return $item->rental->total_invoice - $ppn - $diskon;
+                $biayaganti = $rental->biaya_ganti ?? 0;// Gunakan null-safe operator dan fallback 0
+                return $item->rental->total_invoice - $ppn - $diskon - $biayaganti;
             });
         });
         $totalfee = $cicilan
