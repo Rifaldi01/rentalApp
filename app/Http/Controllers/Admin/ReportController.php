@@ -150,7 +150,8 @@ class ReportController extends Controller
             return $item->pay_debts
                 - ($item->rental->diskon ?? 0)
                 - ($item->rental->fee ?? 0)
-                - ($item->rental->biaya_ganti ?? 0);
+                - ($item->rental->biaya_ganti ?? 0)
+                - ($item->rental->ppn?? 0);
         });
 
         return view('admin.report.index', compact(
@@ -287,10 +288,16 @@ class ReportController extends Controller
             ->groupBy('rental_id')
             ->sum(function ($items) {
                 $rental = $items->first()->rental;
-                return ($rental->ppn ?? 0) + ($rental->fee ?? 0);
+                return ($rental->ppn ?? 0) - ($rental->fee ?? 0);
             });
 
-        $totalbersih = $totalPay - $totalPotongan;
+        $totalbersih = $cicilan->sum(function ($item) {
+            return $item->pay_debts
+                - ($item->rental->diskon ?? 0)
+                - ($item->rental->fee ?? 0)
+                - ($item->rental->biaya_ganti ?? 0)
+                - ($item->rental->ppn?? 0);
+        });
         $totalppn = $cicilan
             ->groupBy('rental_id')
             ->sum(function ($items) {
@@ -386,7 +393,13 @@ class ReportController extends Controller
                 return ($rental->ppn ?? 0) + ($rental->fee ?? 0);
             });
 
-        $totalbersih = $totalPay - $totalPotongan;
+        $totalbersih = $cicilan->sum(function ($item) {
+            return $item->pay_debts
+                - ($item->rental->diskon ?? 0)
+                - ($item->rental->fee ?? 0)
+                - ($item->rental->biaya_ganti ?? 0)
+                - ($item->rental->ppn?? 0);
+        });
         $totalppn = $cicilan
             ->groupBy('rental_id')
             ->sum(function ($items) {

@@ -150,7 +150,8 @@ class ReportController extends Controller
             return $item->pay_debts
                 - ($item->rental->diskon ?? 0)
                 - ($item->rental->fee ?? 0)
-                - ($item->rental->biaya_ganti ?? 0);
+                - ($item->rental->biaya_ganti ?? 0)
+                - ($item->rental->ppn?? 0);
         });
 
         return view('manager.report.index', compact(
@@ -254,7 +255,7 @@ class ReportController extends Controller
             return $item->rental->nominal_out ?? 0;
         });
         $totalbersih = $cicilan->sum(function ($item) {
-            return $item->pay_debts - ($item->rental->diskon ?? 0) - ($item->rental->fee?? 0) - ($item->rental->biaya_ganti?? 0);
+            return $item->pay_debts - ($item->rental->diskon ?? 0) - ($item->rental->fee?? 0) - ($item->rental->biaya_ganti?? 0) - ($item->rental->ppn?? 0);
         });
         $totalppn = $cicilan->sum(function ($item) {
             return ($item->rental->ppn?? 0);
@@ -360,7 +361,7 @@ class ReportController extends Controller
             return $item->rental->nominal_out ?? 0;
         });
         $totalbersih = $cicilan->sum(function ($item) {
-            return $item->pay_debts - ($item->rental->diskon ?? 0) - ($item->rental->fee?? 0) - ($item->rental->biaya_ganti?? 0);
+            return $item->pay_debts - ($item->rental->diskon ?? 0) - ($item->rental->fee?? 0) - ($item->rental->biaya_ganti?? 0) - ($item->rental->ppn?? 0);
         });
         $totalppn = $cicilan->sum(function ($item) {
             return ($item->rental->ppn?? 0);
