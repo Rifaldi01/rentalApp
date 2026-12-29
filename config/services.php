@@ -28,6 +28,13 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
+    'stock_integration' => [
+        'system' => env('STOCK_INTEGRATION_SYSTEM', 'rental'),
+        'shared_secret' => env('STOCK_INTEGRATION_SHARED_SECRET'),
+        'penjualan_url' => env('PENJUALAN_APP_URL'),
+        'penjualan_token' => env('PENJUALAN_APP_INTEGRATION_TOKEN'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),

@@ -19,10 +19,17 @@ use App\Http\Controllers\SuperAdmin\ServiceController;
 use App\Http\Controllers\SuperAdmin\ReportServiceController;
 use App\Http\Controllers\SuperAdmin\ItemSaleCortoller;
 use App\Http\Controllers\SuperAdmin\AccountController;
+use App\Http\Controllers\SuperAdmin\IntegrationPartnerController;
 
 Route::group(['middleware' => ['auth:web', 'role:superAdmin'], 'prefix' => 'superadmin'], function () {
     Route::get('/', [DashboardController::class, 'index']);
     Route::get('/dashboard', [DashboardController::class, 'index']);
+
+    Route::get('/integrations', [IntegrationPartnerController::class, 'index'])->name('superadmin.integrations.index');
+    Route::post('/integrations', [IntegrationPartnerController::class, 'store'])->name('superadmin.integrations.store');
+    Route::put('/integrations/{integration}', [IntegrationPartnerController::class, 'update'])->name('superadmin.integrations.update');
+    Route::post('/integrations/{integration}/regenerate-key', [IntegrationPartnerController::class, 'regenerateKey'])->name('superadmin.integrations.key');
+    Route::post('/integrations/{integration}/test', [IntegrationPartnerController::class, 'testConnection'])->name('superadmin.integrations.test');
 
     //csutomer
     Route::resource('/customer', CustomerController::class)->names('superadmin.customer');
