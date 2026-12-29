@@ -136,4 +136,33 @@
     <div class="col-12"><div class="card border-0"><div class="card-body text-center text-muted py-5">Belum ada aplikasi eksternal yang didaftarkan.</div></div></div>
 @endforelse
 </div>
+<script>
+document.addEventListener('click', async function (event) {
+    const toggle = event.target.closest('[data-toggle-secret]');
+    if (toggle) {
+        const input = document.getElementById(toggle.dataset.toggleSecret);
+        if (input) {
+            input.type = input.type === 'password' ? 'text' : 'password';
+            toggle.textContent = input.type === 'password' ? 'Lihat' : 'Sembunyikan';
+        }
+    }
+    const copy = event.target.closest('[data-copy-secret]');
+    if (copy) {
+        const input = document.getElementById(copy.dataset.copySecret);
+        if (!input) return;
+        try {
+            await navigator.clipboard.writeText(input.value);
+            const label = copy.textContent;
+            copy.textContent = 'Tersalin';
+            setTimeout(() => copy.textContent = label, 1500);
+        } catch (error) {
+            input.type = 'text';
+            input.select();
+            document.execCommand('copy');
+            input.type = 'password';
+            copy.textContent = 'Tersalin';
+        }
+    }
+});
+</script>
 @endsection
