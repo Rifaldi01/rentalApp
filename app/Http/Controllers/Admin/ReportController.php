@@ -149,7 +149,7 @@ class ReportController extends Controller
         $totalbersih = $cicilan->sum(function ($item) {
             return $item->pay_debts
                 - ($item->rental->diskon ?? 0)
-                - ($item->rental->fee ?? 0)
+
                 - ($item->rental->biaya_ganti ?? 0)
                 - ($item->rental->ppn?? 0);
         });
@@ -294,7 +294,7 @@ class ReportController extends Controller
         $totalbersih = $cicilan->sum(function ($item) {
             return $item->pay_debts
                 - ($item->rental->diskon ?? 0)
-                - ($item->rental->fee ?? 0)
+
                 - ($item->rental->biaya_ganti ?? 0)
                 - ($item->rental->ppn?? 0);
         });
@@ -396,7 +396,7 @@ class ReportController extends Controller
         $totalbersih = $cicilan->sum(function ($item) {
             return $item->pay_debts
                 - ($item->rental->diskon ?? 0)
-                - ($item->rental->fee ?? 0)
+
                 - ($item->rental->biaya_ganti ?? 0)
                 - ($item->rental->ppn?? 0);
         });
