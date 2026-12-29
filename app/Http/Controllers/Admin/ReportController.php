@@ -99,8 +99,9 @@ class ReportController extends Controller
 
                 $diskon = $rental->diskon ?? 0;
                 $ppn = $rental->ppn ?? 0;
+                $biayaganti = $rental->biaya_ganti ?? 0;
 
-                return ($rental->total_invoice ?? 0) - $ppn - $diskon;
+                return ($rental->total_invoice ?? 0) - $ppn - $diskon - $biayaganti;
             });
         });
 
@@ -186,14 +187,16 @@ class ReportController extends Controller
 
                 $ppn = 0;
                 $fee = 0;
+                $biayaganti = 0;
 
                 if ($first) {
                     $ppn = $item->rental->ppn ?? 0;
                     $fee = $item->rental->fee ?? 0;
+                    $biayaganti = $item->rental->biaya_ganti ?? 0;
                     $first = false;
                 }
 
-                $total[$item->id] = $item->pay_debts - $ppn - $fee;
+                $total[$item->id] = $item->pay_debts - $ppn - $fee - $biayaganti;
             }
         }
 
