@@ -11,6 +11,48 @@
     </div>
 </div>
 
+@if(isset($centralIntegrationCache))
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h5 class="mb-1">Status Central Integration Hub</h5>
+                    <small class="text-muted">Sumber konfigurasi: PenjualanApp · Sistem: {{ config('services.central_hub.system_code') }}</small>
+                </div>
+                <span class="badge {{ $centralIntegrationCache->status === 'applied' ? 'text-bg-success' : ($centralIntegrationCache->status === 'hub_inactive' ? 'text-bg-danger' : 'text-bg-secondary') }}">{{ strtoupper(str_replace('_', ' ', $centralIntegrationCache->status)) }}</span>
+            </div>
+            <div class="row g-3">
+                <div class="col-md-3"><small class="text-muted d-block">Versi konfigurasi</small><strong>v{{ $centralIntegrationCache->config_version }}</strong></div>
+                <div class="col-md-3"><small class="text-muted d-block">Mode pusat</small><strong>{{ $centralIntegrationCache->management_enabled ? 'Aktif' : 'Belum diaktifkan' }}</strong></div>
+                <div class="col-md-3"><small class="text-muted d-block">Terakhir ditarik</small><strong>{{ $centralIntegrationCache->pulled_at?->format('d/m/Y H:i:s') ?? 'Belum pernah' }}</strong></div>
+                <div class="col-md-3"><small class="text-muted d-block">Status Hub</small><strong>{{ $centralIntegrationCache->hub_active ? 'Aktif' : 'Nonaktif' }}</strong></div>
+            </div>
+            @if($centralIntegrationCache->last_error)
+                <div class="alert alert-warning mt-3 mb-0 small">Pull terakhir mengalami kendala: {{ $centralIntegrationCache->last_error }}. Konfigurasi lokal sebelumnya tetap dipertahankan.</div>
+            @endif
+            @if($centralIntegrationCache->management_enabled)
+                <hr>
+                <h6>Koneksi yang diterima dari PenjualanApp</h6>
+                @php($centralConnections = data_get($centralIntegrationCache->configuration, 'connections', []))
+                @forelse($centralConnections as $centralConnection)
+                    <div class="d-flex flex-wrap justify-content-between align-items-center border rounded p-2 mb-2 gap-2">
+                        <div>
+                            <strong>{{ $centralConnection['target_system'] ?? 'Unknown' }}</strong>
+                            <div class="small text-muted">Versi koneksi v{{ $centralConnection['config_version'] ?? 0 }}</div>
+                        </div>
+                        <span class="badge {{ !empty($centralConnection['active']) ? 'text-bg-success' : 'text-bg-secondary' }}">{{ !empty($centralConnection['active']) ? 'Aktif' : 'Nonaktif' }}</span>
+                    </div>
+                @empty
+                    <div class="text-muted small">Belum ada koneksi yang dipublikasikan untuk aplikasi ini.</div>
+                @endforelse
+                <div class="alert alert-info mt-3 mb-0 small">Pengaturan koneksi dikelola oleh Super Admin PenjualanApp. Halaman ini hanya menampilkan status dan konfigurasi yang diterima.</div>
+            @endif
+        </div>
+    </div>
+@endif
+
+@if(!$centralIntegrationCache?->management_enabled)
+
 @if(session('success'))
     <div class="alert alert-success">{{ session('success') }}</div>
 @endif
@@ -166,4 +208,8 @@ document.addEventListener('click', async function (event) {
     }
 });
 </script>
+@else
+    <div class="alert alert-info">Pengelolaan koneksi lokal dinonaktifkan karena Central Integration Hub sedang menjadi sumber konfigurasi. Untuk perubahan, hubungi Super Admin PenjualanApp.</div>
+@endif
+
 @endsection
