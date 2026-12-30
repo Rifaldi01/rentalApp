@@ -28,6 +28,12 @@ return [
         'key' => env('RESEND_KEY'),
     ],
 
+    'central_hub' => [
+        'url' => env('CENTRAL_INTEGRATION_HUB_URL'),
+        'key' => env('CENTRAL_INTEGRATION_HUB_KEY'),
+        'system_code' => env('CENTRAL_INTEGRATION_SYSTEM', 'rentaldnd'),
+    ],
+
     'stock_integration' => [
         'system' => env('STOCK_INTEGRATION_SYSTEM', 'rental'),
         'shared_secret' => env('STOCK_INTEGRATION_SHARED_SECRET'),
