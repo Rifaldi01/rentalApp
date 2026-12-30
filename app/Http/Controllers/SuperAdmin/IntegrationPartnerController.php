@@ -4,6 +4,7 @@ namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\IntegrationPartner;
+use App\Models\CentralIntegrationCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Http;
@@ -21,6 +22,7 @@ class IntegrationPartnerController extends Controller
     {
         return view('superadmin.integrations.index', [
             'partners' => IntegrationPartner::orderBy('name')->get(),
+            'centralIntegrationCache' => CentralIntegrationCache::where('system_code', config('services.central_hub.system_code'))->first(),
             'systems' => self::SYSTEMS,
         ]);
     }
