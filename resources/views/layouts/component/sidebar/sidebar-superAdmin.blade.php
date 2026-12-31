@@ -118,11 +118,11 @@
                 </li>
             </ul>
         </li>
-        <li class="menu-label">Integrasi</li>
+        <li class="menu-label">Koneksi Aplikasi</li>
         <li>
             <a href="{{ route('superadmin.integrations.index') }}">
-                <div class="parent-icon"><i class='bx bx-transfer-alt'></i></div>
-                <div class="menu-title">Integrasi Antar Aplikasi</div>
+                <div class="parent-icon"><i class='bx bx-plug'></i></div>
+                <div class="menu-title">Pengaturan Koneksi API</div>
             </a>
         </li>
         <li class="menu-label">Managemen</li>
