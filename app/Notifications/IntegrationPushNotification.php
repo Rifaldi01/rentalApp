@@ -28,7 +28,7 @@ class IntegrationPushNotification extends Notification
         return (new WebPushMessage())
             ->title($this->title)
             ->body($this->message)
-            ->icon('/favicon.ico')
+            ->icon('/images/logodnd.png')
             ->badge('/favicon.ico')
             ->tag($this->tag)
             ->data(['url' => $this->url]);
