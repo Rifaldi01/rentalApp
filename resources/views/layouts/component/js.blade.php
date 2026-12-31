@@ -131,4 +131,5 @@
 
     });
 </script>
+<script src="{{ asset('js/integration-web-push.js') }}" defer></script>
 @stack('js')
