@@ -205,6 +205,61 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+
+    if (panel && badge) {
+        const feedUrl = @json(route('employe.integration.notifications.feed'));
+        const itemsContainer = panel.querySelector('.integration-notification-items');
+
+        const refreshIntegrationNotifications = async function () {
+            try {
+                const response = await fetch(feedUrl, {
+                    credentials: 'same-origin',
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                });
+                if (!response.ok) return;
+                const data = await response.json();
+                const unread = Number(data.unread_count || 0);
+                badge.textContent = String(unread);
+                badge.classList.toggle('d-none', unread < 1);
+
+                if (!itemsContainer) return;
+                itemsContainer.replaceChildren();
+                const notifications = Array.isArray(data.notifications) ? data.notifications : [];
+                if (!notifications.length) {
+                    const empty = document.createElement('div');
+                    empty.className = 'dropdown-item text-muted small';
+                    empty.textContent = 'Belum ada notifikasi integrasi stok.';
+                    itemsContainer.appendChild(empty);
+                    return;
+                }
+
+                notifications.forEach(function (item) {
+                    const link = document.createElement('a');
+                    link.className = 'dropdown-item text-wrap border-bottom py-2';
+                    link.href = item.url || '#';
+                    if (!item.read) link.classList.add('fw-semibold');
+
+                    const title = document.createElement('div');
+                    title.className = 'fw-semibold text-dark';
+                    title.textContent = item.title || 'Notifikasi integrasi';
+
+                    const description = document.createElement('small');
+                    description.className = 'text-muted';
+                    description.textContent = item.description || '';
+
+                    link.appendChild(title);
+                    link.appendChild(description);
+                    itemsContainer.appendChild(link);
+                });
+            } catch (error) {
+                console.error('Gagal memperbarui notifikasi integrasi:', error);
+            }
+        };
+
+        refreshIntegrationNotifications();
+        window.setInterval(refreshIntegrationNotifications, 20000);
+    }
+
     if (enableButton && 'Notification' in window) {
         const updateButton = function () {
             if (Notification.permission === 'denied') {
