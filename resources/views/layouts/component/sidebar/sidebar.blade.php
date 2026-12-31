@@ -114,7 +114,7 @@
             <ul>
                 <li><a href="{{ route('employe.integration.create') }}"><i class='bx bx-plus-circle'></i>Buat Permintaan Stok</a></li>
                 <li><a href="{{ route('employe.integration.outgoing') }}"><i class='bx bx-send'></i>Permintaan Stok Keluar</a></li>
-                <li><a href="{{ route('employe.integration.incoming') }}"><i class='bx bx-inbox'></i>Permintaan Stok Masuk</a></li>
+                <li><a href="{{ route('employe.integration.incoming') }}"><i class='bx bx-download'></i>Permintaan Stok Masuk</a></li>
                 <li><a href="{{ route('employe.integration.mapping') }}"><i class='bx bx-link'></i>Pemetaan Barang</a></li>
                 <li><a href="{{ route('employe.integration.history') }}"><i class='bx bx-history'></i>Riwayat Transfer Stok</a></li>
             </ul>
