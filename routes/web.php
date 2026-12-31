@@ -89,3 +89,8 @@ Route::group(['middleware' => ['auth:web', 'role:employe|manager'], 'prefix' => 
 
 
 
+
+Route::middleware('auth')->prefix('push')->name('push.')->group(function () {
+    Route::post('/subscribe', [\\App\\Http\\Controllers\\PushSubscriptionController::class, 'store'])->name('subscribe');
+    Route::delete('/subscribe', [\\App\\Http\\Controllers\\PushSubscriptionController::class, 'destroy'])->name('unsubscribe');
+});
