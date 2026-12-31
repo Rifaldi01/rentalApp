@@ -617,6 +617,73 @@ class IntegrationTransferController extends Controller
         $transfer->update(['metadata' => array_merge($transfer->metadata ?? [], $values)]);
     }
 
+    public function notificationFeed()
+    {
+        abort_unless(auth()->user()->hasRole('employe'), 403);
+
+        $userId = auth()->id();
+        $incoming = IntegrationTransfer::incoming()
+            ->withCount('lines')
+            ->whereIn('status', ['pending', 'return_requested'])
+            ->latest()
+            ->take(6)
+            ->get();
+
+        $outgoing = IntegrationTransfer::outgoing()
+            ->withCount('lines')
+            ->where('requested_by', $userId)
+            ->whereIn('status', ['shipped', 'rejected'])
+            ->latest('updated_at')
+            ->take(6)
+            ->get();
+
+        $notifications = collect();
+
+        foreach ($incoming as $transfer) {
+            $type = $transfer->status === 'return_requested' ? 'return' : 'request';
+            $read = IntegrationNotificationRead::query()
+                ->where('user_id', $userId)
+                ->where('transfer_id', $transfer->id)
+                ->where('notification_type', $type)
+                ->exists();
+
+            $notifications->push([
+                'title' => $type === 'return'
+                    ? 'Permintaan retur dari '.$this->partnerName($transfer->requester_system)
+                    : 'Permintaan stok baru dari '.$this->partnerName($transfer->requester_system),
+                'description' => ($transfer->reference ?: 'Transfer #'.$transfer->id).' · '.$transfer->lines_count.' jenis barang',
+                'url' => route('employe.integration.incoming'),
+                'read' => $read,
+                'sort_at' => optional($transfer->updated_at)->timestamp ?? 0,
+            ]);
+        }
+
+        foreach ($outgoing as $transfer) {
+            $read = IntegrationNotificationRead::query()
+                ->where('user_id', $userId)
+                ->where('transfer_id', $transfer->id)
+                ->where('notification_type', 'outgoing_status')
+                ->exists();
+
+            $notifications->push([
+                'title' => $transfer->status === 'shipped'
+                    ? 'Permintaan barang disetujui'
+                    : 'Permintaan barang ditolak',
+                'description' => ($transfer->reference ?: 'Transfer #'.$transfer->id).' · '.$transfer->lines_count.' jenis barang',
+                'url' => route('employe.integration.outgoing'),
+                'read' => $read,
+                'sort_at' => optional($transfer->updated_at)->timestamp ?? 0,
+            ]);
+        }
+
+        $notifications = $notifications->sortByDesc('sort_at')->take(8)->values();
+
+        return response()->json([
+            'unread_count' => $notifications->where('read', false)->count(),
+            'notifications' => $notifications->map(fn ($notification) => collect($notification)->except('sort_at')->all())->all(),
+        ]);
+    }
+
     public function markNotificationsRead()
     {
         abort_unless(auth()->user()->hasRole('employe'), 403);
