@@ -19,7 +19,12 @@ class IntegrationPush
         $recipients = $recipients->filter(fn ($user) => $user instanceof User);
 
         if ($recipients->isNotEmpty()) {
-            Notification::send($recipients, new IntegrationPushNotification($title, $message, $url, $tag));
+            try {
+                Notification::send($recipients, new IntegrationPushNotification($title, $message, $url, $tag));
+            } catch (\\Throwable $exception) {
+                // Push is best-effort and must never interrupt a committed stock transfer.
+                report($exception);
+            }
         }
     }
 }
