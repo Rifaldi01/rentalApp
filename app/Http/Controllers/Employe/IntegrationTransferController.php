@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\IntegrationAccessoryMapping;
 use App\Models\IntegrationItemMapping;
 use App\Models\IntegrationPartner;
+use App\Models\IntegrationNotificationRead;
 use App\Models\IntegrationTransfer;
 use App\Models\Item;
 use App\Models\ItemIn;
@@ -678,8 +679,19 @@ class IntegrationTransferController extends Controller
 
         $notifications = $notifications->sortByDesc('sort_at')->take(8)->values();
 
+        $incomingUnreadCount = IntegrationTransfer::incoming()
+            ->whereIn('status', ['pending', 'return_requested'])
+            ->whereRaw("NOT EXISTS (SELECT 1 FROM integration_notification_reads r WHERE r.user_id = ? AND r.transfer_id = integration_transfers.id AND r.notification_type = CASE WHEN integration_transfers.status = 'return_requested' THEN 'return' ELSE 'request' END)", [$userId])
+            ->count();
+
+        $outgoingUnreadCount = IntegrationTransfer::outgoing()
+            ->where('requested_by', $userId)
+            ->whereIn('status', ['shipped', 'rejected'])
+            ->whereRaw("NOT EXISTS (SELECT 1 FROM integration_notification_reads r WHERE r.user_id = ? AND r.transfer_id = integration_transfers.id AND r.notification_type = 'outgoing_status')", [$userId])
+            ->count();
+
         return response()->json([
-            'unread_count' => $notifications->where('read', false)->count(),
+            'unread_count' => $incomingUnreadCount + $outgoingUnreadCount,
             'notifications' => $notifications->map(fn ($notification) => collect($notification)->except('sort_at')->all())->all(),
         ]);
     }
