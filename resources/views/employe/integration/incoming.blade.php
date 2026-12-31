@@ -1,7 +1,7 @@
 @extends('layouts.master')
-@section('title', 'Permintaan dari Aplikasi Lain')
+@section('title', 'Permintaan Stok Masuk')
 @section('content')
-<div class="mb-3"><h4 class="mb-1">Permintaan dari Aplikasi Lain</h4><p class="text-muted mb-0">Tinjau permintaan stok yang masuk dari partner integrasi.</p></div>
+<div class="mb-3"><h4 class="mb-1">Permintaan Stok Masuk</h4><p class="text-muted mb-0">Tinjau dan proses permintaan stok yang dikirim oleh aplikasi partner.</p></div>
 <div class="card"><div class="card-body"><div class="table-responsive"><table id="integrationTransfersTable" class="table table-striped table-hover align-middle w-100">
 <thead><tr><th>Referensi</th><th>Barang</th><th>Catatan</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead><tbody>
 @foreach($transfers as $transfer)
