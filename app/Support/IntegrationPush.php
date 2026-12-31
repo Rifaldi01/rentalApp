@@ -21,7 +21,7 @@ class IntegrationPush
         if ($recipients->isNotEmpty()) {
             try {
                 Notification::send($recipients, new IntegrationPushNotification($title, $message, $url, $tag));
-            } catch (\\Throwable $exception) {
+            } catch (\Throwable $exception) {
                 // Push is best-effort and must never interrupt a committed stock transfer.
                 report($exception);
             }
