@@ -108,15 +108,15 @@
         <li class="menu-label">Integrasi Stok</li>
         <li>
             <a href="javascript:;" class="has-arrow">
-                <div class="parent-icon"><i class='bx bx-transfer-alt'></i></div>
-                <div class="menu-title">Integrasi Aplikasi</div>
+                <div class="parent-icon"><i class='bx bx-transfer'></i></div>
+                <div class="menu-title">Transfer Stok Antar Aplikasi</div>
             </a>
             <ul>
-                <li><a href="{{ route('employe.integration.create') }}"><i class='bx bx-plus-circle'></i>Buat Permintaan</a></li>
-                <li><a href="{{ route('employe.integration.outgoing') }}"><i class='bx bx-send'></i>Permintaan Keluar</a></li>
-                <li><a href="{{ route('employe.integration.incoming') }}"><i class='bx bx-download'></i>Permintaan Masuk</a></li>
-                <li><a href="{{ route('employe.integration.mapping') }}"><i class='bx bx-link'></i>Mapping Barang</a></li>
-                <li><a href="{{ route('employe.integration.history') }}"><i class='bx bx-history'></i>Riwayat Transfer</a></li>
+                <li><a href="{{ route('employe.integration.create') }}"><i class='bx bx-plus-circle'></i>Buat Permintaan Stok</a></li>
+                <li><a href="{{ route('employe.integration.outgoing') }}"><i class='bx bx-send'></i>Permintaan Stok Keluar</a></li>
+                <li><a href="{{ route('employe.integration.incoming') }}"><i class='bx bx-download'></i>Permintaan Stok Masuk</a></li>
+                <li><a href="{{ route('employe.integration.mapping') }}"><i class='bx bx-link'></i>Pemetaan Barang</a></li>
+                <li><a href="{{ route('employe.integration.history') }}"><i class='bx bx-history'></i>Riwayat Transfer Stok</a></li>
             </ul>
         </li>
     </ul>
