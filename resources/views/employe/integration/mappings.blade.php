@@ -1,5 +1,5 @@
 @extends('layouts.master')
-@section('title', 'Mapping Integrasi Stok')
+@section('title', 'Pemetaan Barang Antar Aplikasi')
 @section('content')
 <style>
 .mapping-page .mapping-hero{background:linear-gradient(120deg,#fff 0%,#f3f6ff 100%);border:1px solid #e7eaf4;border-radius:16px;padding:24px}
@@ -15,7 +15,7 @@
 </style>
 <div class="container-fluid mapping-page">
     <div class="mapping-hero mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
-        <div><div class="small text-uppercase fw-bold mb-2" style="color:#6b5aa6">Integrasi antar aplikasi</div><h3 class="fw-bold mb-1">Mapping Accessories</h3><p class="text-muted mb-0">Hubungkan Accessories RentalDND dengan pasangan barang pada aplikasi tujuan.</p></div>
+        <div><div class="small text-uppercase fw-bold mb-2" style="color:#6b5aa6">Transfer stok antar aplikasi</div><h3 class="fw-bold mb-1">Pemetaan Accessories</h3><p class="text-muted mb-0">Pasangkan Accessories lokal dengan barang yang sesuai pada setiap aplikasi partner. Pemetaan ini digunakan saat sinkronisasi stok.</p></div>
         <a href="{{ route('employe.integration.mapping') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Kembali</a>
     </div>
     @if($errors->any())<div class="alert alert-danger border-0 shadow-sm"><i class="fas fa-exclamation-circle me-1"></i> {{ $errors->first() }}</div>@endif
