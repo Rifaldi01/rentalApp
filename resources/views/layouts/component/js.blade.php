@@ -131,5 +131,35 @@
 
     });
 </script>
+<script>
+(function ($) {
+    function initializeSelect2(root) {
+        if (!$ || !$.fn || !$.fn.select2) return;
+
+        $(root).find('select').addBack('select').filter(function () {
+            return !this.classList.contains('select2-hidden-accessible')
+                && !this.closest('.dataTables_length')
+                && !this.closest('.swal2-container')
+                && !this.matches('[data-no-select2], .no-select2');
+        }).each(function () {
+            var $select = $(this);
+            var $modal = $select.closest('.modal');
+
+            $select.select2({
+                theme: 'bootstrap-5',
+                width: '100%',
+                placeholder: $select.data('placeholder') || 'Pilih opsi',
+                allowClear: !$select.prop('required'),
+                dropdownParent: $modal.length ? $modal : $(document.body)
+            });
+        });
+    }
+
+    window.initializeSelect2 = initializeSelect2;
+    $(function () {
+        initializeSelect2(document);
+    });
+})(window.jQuery);
+</script>
 <script src="{{ asset('js/integration-web-push.js') }}" defer></script>
 @stack('js')
