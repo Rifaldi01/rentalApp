@@ -1,8 +1,8 @@
 @extends('layouts.master')
-@section('title', 'Permintaan ke Aplikasi Lain')
+@section('title', 'Permintaan Stok Keluar')
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <div><h4 class="mb-1">Permintaan ke Aplikasi Lain</h4><p class="text-muted mb-0">Pantau permintaan Accessories dan Item yang dikirim ke aplikasi tujuan.</p></div>
+    <div><h4 class="mb-1">Permintaan Stok Keluar</h4><p class="text-muted mb-0">Pantau permintaan Accessories dan Item yang dikirim ke aplikasi partner, termasuk status persetujuan dan penerimaan.</p></div>
     <a href="{{ route('employe.integration.create') }}" class="btn btn-primary"><i class="bx bx-plus"></i> Buat Permintaan</a>
 </div>
 <div class="card"><div class="card-body">
