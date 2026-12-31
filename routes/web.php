@@ -35,6 +35,7 @@ Route::group(['middleware' => ['auth:web', 'role:employe'], 'prefix' => 'employe
     Route::post('/integrasi/{transfer}/retry-sync', [IntegrationTransferController::class, 'retrySync'])->name('employe.integration.retry-sync');
     Route::get('/integrasi/permintaan-masuk', [IntegrationTransferController::class, 'incoming'])->name('employe.integration.incoming');
     Route::post('/integrasi/notifikasi/read', [IntegrationTransferController::class, 'markNotificationsRead'])->name('employe.integration.notifications.read');
+    Route::get('/integrasi/notifikasi/feed', [IntegrationTransferController::class, 'notificationFeed'])->name('employe.integration.notifications.feed');
     Route::get('/integrasi/riwayat', [IntegrationTransferController::class, 'history'])->name('employe.integration.history');
     Route::post('/integrasi/{transfer}/approve', [IntegrationTransferController::class, 'approve'])->name('employe.integration.approve');
     Route::post('/integrasi/{transfer}/reject', [IntegrationTransferController::class, 'reject'])->name('employe.integration.reject');
