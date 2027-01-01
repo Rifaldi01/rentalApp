@@ -1,6 +1,3 @@
-@extends('layouts.master')
-
-@section('content')
 @php
     $dateLabel = now()->translatedFormat('l, d F Y');
     $maxMovement = max(1, collect($monthlyMovement)->flatMap(fn ($row) => [$row['out'], $row['returned']])->max() ?? 0);
@@ -137,4 +134,3 @@
         </article>
     </section>
 </div>
-@endsection
