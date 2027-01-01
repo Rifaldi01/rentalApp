@@ -1,5 +1,5 @@
 @extends('layouts.master')
 
 @section('content')
-    @include('dashboard.overview', ['dashboardRole' => 'employe'])
+    @include('dashboard.warehouse')
 @endsection
