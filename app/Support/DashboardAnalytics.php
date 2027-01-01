@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Support;
+namespace App\Support;
 
-use App\\Models\\Item;
-use App\\Models\\Rental;
-use Carbon\\Carbon;
-use Illuminate\\Support\\Facades\\DB;
+use App\Models\Item;
+use App\Models\Rental;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class DashboardAnalytics
 {
