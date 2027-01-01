@@ -95,7 +95,7 @@
                         <a class="quick-link" href="{{ route($link['route']) }}"><span class="quick-icon"><i class="bx {{ $link['icon'] }}"></i></span><div><strong>{{ $link['label'] }}</strong><small>{{ $link['desc'] }}</small></div><i class="bx bx-chevron-right"></i></a>
                     @endif
                 @endforeach
-                @if($quickLinks->isEmpty() ?? false)
+                @if(empty($quickLinks))
                     <div class="empty">Tidak ada pintasan yang tersedia untuk role ini.</div>
                 @endif
             @endif
