@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Http\\Controllers\\Employe;
+namespace App\Http\Controllers\Employe;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Category;
-use App\\Models\\Customer;
-use App\\Models\\Item;
-use App\\Models\\Rental;
-use Carbon\\Carbon;
+use App\Http\Controllers\Controller;
+use App\Models\Category;
+use App\Models\Customer;
+use App\Models\Item;
+use App\Models\Rental;
+use Carbon\Carbon;
 
 class DashboardController extends Controller
 {
