@@ -5,6 +5,7 @@
     $isSuper = $role === 'superadmin';
     $pageTitle = 'Analitik Penyewaan';
     $monthIncome = (int) (($monthlyRevenue[now()->month - 1] ?? 0));
+    $monthlyRevenueMillions = collect($monthlyRevenue)->map(fn ($value) => round(((int) $value) / 1000000, 2))->all();
     $currency = fn ($value) => 'Rp' . number_format((int) $value, 0, ',', '.');
     $monthLabels = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
     $chartMax = max(1, (int) collect($monthlyRevenue)->max());
@@ -178,7 +179,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 labels: @json($monthLabels),
                 datasets: [{
                     label: 'Pendapatan',
-                    data: @json($monthlyRevenue),
+                    data: @json($monthlyRevenueMillions),
                     borderColor: '#ff8400',
                     backgroundColor: 'rgba(255,132,0,.18)',
                     borderWidth: 3,
@@ -193,9 +194,9 @@ document.addEventListener('DOMContentLoaded', function () {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => 'Rp' + new Intl.NumberFormat('id-ID').format(ctx.raw) } } },
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => 'Rp' + new Intl.NumberFormat('id-ID').format(ctx.raw * 1000000) } } },
                 scales: {
-                    y: { beginAtZero: true, grid: { color: '#f2e7dd' }, ticks: { callback: (value) => new Intl.NumberFormat('id-ID',{notation:'compact'}).format(value) } },
+                    y: { beginAtZero: true, grid: { color: '#f2e7dd' }, ticks: { callback: (value) => value } },
                     x: { grid: { display: false } }
                 }
             }
