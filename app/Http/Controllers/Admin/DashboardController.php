@@ -67,6 +67,6 @@ class DashboardController extends Controller
             'rentals',
             'jumlah',
             'itemsByCategory'
-        ));
+        ) + DashboardAnalytics::make());
     }
 }
