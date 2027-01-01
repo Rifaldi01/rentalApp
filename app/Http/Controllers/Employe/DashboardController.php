@@ -41,6 +41,6 @@ class DashboardController extends Controller
             'customer',
             'jumlah',
             'itemsByCategory'
-        ));
+        ) + DashboardAnalytics::make());
     }
 }
