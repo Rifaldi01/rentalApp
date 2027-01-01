@@ -23,12 +23,10 @@ class DashboardController extends Controller
         $totalItems = Item::count();
         $availableItems = Item::where('status', 0)->count();
         $maintenanceItems = Item::where('status', 1)->count();
-        $otherStatusItems = Item::whereNotIn('status', [0, 1, 3])->count();
 
         // Accessories menggunakan kuantitas stok, bukan jumlah baris.
         $accessoryStockAvailable = (int) Accessories::sum('stok');
         $accessoryRented = (int) AccessoriesCategory::where('status_acces', 1)->sum('accessories_quantity');
-        $accessoryMaintenance = (int) MaintenanceAccessories::where('status', 0)->sum('qty');
 
         $activeRentals = Rental::with('cust')->where('status', 1)->orderBy('date_end')->get();
 
@@ -127,11 +125,11 @@ class DashboardController extends Controller
             ->get();
 
         return view('employe.index', compact(
-            'totalItems', 'availableItems', 'maintenanceItems', 'otherStatusItems',
-            'accessoryStockAvailable', 'accessoryRented', 'accessoryMaintenance',
+            'totalItems', 'availableItems', 'maintenanceItems',
+            'accessoryStockAvailable', 'accessoryRented',
             'activeRentalCount', 'overdueRentalCount', 'outgoingToday', 'dueRentals',
-            'upcomingReturns', 'accessoryDueRows', 'monthlyMovement', 'categoryUtilization',
-            'lowStockAccessories', 'activeAccessoryRentals', 'openItemMaintenance',
+            'accessoryDueRows', 'monthlyMovement', 'categoryUtilization',
+            'lowStockAccessories', 'openItemMaintenance',
             'openAccessoryMaintenance'
         ));
     }
