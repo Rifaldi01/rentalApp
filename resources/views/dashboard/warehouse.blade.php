@@ -56,7 +56,7 @@ body,.page-wrapper,.page-content{background:var(--wh-bg)!important}
 <div class="wh-dashboard">
     <header class="wh-head">
         <div><h1>Dashboard Gudang</h1><p>Data operasional · {{ $currencyDate }}</p></div>
-        <a class="wh-scan" href="{{ route('employe.item.index') }}"><i class="bx bx-scan"></i> Scan Barang</a>
+        <a class="wh-scan" href="{{ route('employe.item.index') }}"><i class="bx bx-scan"></i> Data Barang</a>
     </header>
     <section class="wh-metrics">
         <article class="wh-card wh-metric"><small>Siap keluar hari ini</small><strong>{{ $outgoingToday->count() }}</strong></article>
