@@ -61,12 +61,6 @@ class DashboardController extends Controller
             ->map($formatRental)
             ->values();
 
-        $upcomingReturns = $activeRentals
-            ->filter(fn ($rental) => $rental->date_end && Carbon::parse($rental->date_end)->gt($today->copy()->endOfDay())
-                && Carbon::parse($rental->date_end)->lte($today->copy()->addDays(7)->endOfDay()))
-            ->map($formatRental)
-            ->values();
-
         $accessoryDueRows = AccessoriesCategory::with(['accessory', 'rental.cust'])
             ->where('status_acces', 1)
             ->whereHas('rental', function ($query) use ($today) {
@@ -102,13 +96,6 @@ class DashboardController extends Controller
         $lowStockAccessories = Accessories::query()
             ->where('stok', '<=', 5)
             ->orderBy('stok')
-            ->limit(6)
-            ->get();
-
-        $activeAccessoryRentals = AccessoriesCategory::with(['accessory', 'rental.cust'])
-            ->where('status_acces', 1)
-            ->whereHas('rental', fn ($query) => $query->where('status', 1))
-            ->orderByDesc('rental_id')
             ->limit(6)
             ->get();
 
