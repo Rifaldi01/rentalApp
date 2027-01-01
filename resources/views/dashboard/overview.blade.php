@@ -3,119 +3,215 @@
     $isWarehouse = $role === 'employe';
     $isAdmin = $role === 'admin';
     $isSuper = $role === 'superadmin';
-    $pageTitle = $isWarehouse ? 'Dashboard Gudang' : ($isAdmin ? 'Dashboard Admin' : ($isSuper ? 'Dashboard Super Admin' : 'Dashboard Manager'));
-    $pageDescription = $isWarehouse
-        ? 'Pantau ketersediaan alat, kondisi inventaris, dan jadwal pengembalian.'
-        : 'Pantau penyewaan, pelanggan, inventaris, dan aktivitas operasional Rental DND.';
-    $categoryRows = $itemsByCategory ?? collect();
-    $maxCategory = max(1, (int) $categoryRows->max('total'));
-    $rentalCount = (int) ($isAdmin ? ($rentalss ?? 0) : ($rental ?? 0));
-    $totalItems = (int) ($item ?? $categoryRows->sum('total'));
-    $availableItems = (int) $categoryRows->sum('available');
-    $totalRecordedRentals = (int) ($history ?? 0) + $rentalCount + (int) ($problem ?? 0);
-    $attentionCount = (int) ($jumlah ?? 0);
-    $rentalRows = collect($rentals ?? []);
-    $upcomingRentals = $rentalRows->sortBy('date_end')->take(6);
-    $today = now();
-    $monthStart = $today->copy()->startOfMonth();
-    $monthDays = $monthStart->daysInMonth;
-    $firstWeekday = $monthStart->dayOfWeekIso % 7;
-    $dueDays = $rentalRows->filter(fn ($row) => !empty($row->date_end))->map(fn ($row) => \Carbon\Carbon::parse($row->date_end)->day)->unique()->values()->all();
-    $quickLinks = $isWarehouse ? [] : ($isAdmin ? [
-        ['route' => 'admin.rental.index', 'label' => 'Data penyewaan', 'icon' => 'bx-calendar-check'],
-        ['route' => 'admin.customer.index', 'label' => 'Data pelanggan', 'icon' => 'bx-group'],
-        ['route' => 'admin.rental.history', 'label' => 'Riwayat penyewaan', 'icon' => 'bx-history'],
-    ] : ($isSuper ? [
-        ['route' => 'superadmin.rental.index', 'label' => 'Data penyewaan', 'icon' => 'bx-calendar-check'],
-        ['route' => 'superadmin.customer.index', 'label' => 'Data pelanggan', 'icon' => 'bx-group'],
-        ['route' => 'rental.history', 'label' => 'Riwayat penyewaan', 'icon' => 'bx-history'],
-    ] : [
-        ['route' => 'manager.rental.index', 'label' => 'Data penyewaan', 'icon' => 'bx-calendar-check'],
-        ['route' => 'manager.rental.report', 'label' => 'Laporan penyewaan', 'icon' => 'bx-bar-chart-alt-2'],
-        ['route' => 'manager.pembayaran.index', 'label' => 'Pembayaran', 'icon' => 'bx-wallet'],
-    ]));
+    $pageTitle = 'Analitik Penyewaan';
+    $monthIncome = (int) (($monthlyRevenue[now()->month - 1] ?? 0));
+    $currency = fn ($value) => 'Rp' . number_format((int) $value, 0, ',', '.');
+    $monthLabels = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    $chartMax = max(1, (int) collect($monthlyRevenue)->max());
+    $topMax = max(1, (int) ($topItems->max('rental_count') ?? 0));
+    $revenueNames = $revenueByItem->pluck('name')->values();
+    $revenueValues = $revenueByItem->pluck('revenue')->map(fn ($value) => (int) $value)->values();
+    $topNames = $topItems->pluck('name')->values();
+    $topValues = $topItems->pluck('rental_count')->map(fn ($value) => (int) $value)->values();
+    $weekdayLabels = ['Sen','Sel','Rab','Kam','Jum','Sab','Min'];
+    $weeklyMax = max(1, (int) collect($weeklyActivity)->max());
+    $createRoute = $isAdmin ? 'admin.rental.create' : ($isSuper ? 'superadmin.rental.create' : 'manager.rental.create');
 @endphp
 
 <style>
-.dnd-v3{--orange:#ff8400;--ink:#24190f;--muted:#786b60;--line:#f0dfce;--cream:#fffaf5;--soft:#fff0df;color:var(--ink);background:var(--cream);padding:18px;border-radius:18px;font-family:'DM Sans','Roboto',sans-serif}
-.dnd-v3 *{box-sizing:border-box}.dnd-v3 .v3-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:0 0 18px}.dnd-v3 .v3-heading h1{font-size:25px;font-weight:800;margin:0 0 4px;color:var(--ink)}.dnd-v3 .v3-heading p{font-size:12px;color:var(--muted);margin:0}.dnd-v3 .v3-date{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:12px;white-space:nowrap}
-.dnd-v3 .v3-hero{background:var(--orange);border-radius:19px;padding:22px 24px;color:#21170e;margin-bottom:17px}.dnd-v3 .v3-hero-title{font-size:23px;font-weight:850;margin:0 0 2px}.dnd-v3 .v3-hero-sub{font-size:12px;margin:0 0 14px}.dnd-v3 .v3-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}.dnd-v3 .v3-metric{padding:5px 18px;border-left:1px solid #a95800}.dnd-v3 .v3-metric:first-child{padding-left:0;border-left:0}.dnd-v3 .v3-metric small{display:block;font-size:12px}.dnd-v3 .v3-metric strong{display:block;font-size:31px;line-height:1.12;font-weight:850}.dnd-v3 .v3-metric span{display:block;font-size:10px;margin-top:3px}
-.dnd-v3 .v3-layout{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(250px,.9fr);gap:14px}.dnd-v3 .v3-panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:17px;min-width:0}.dnd-v3 .v3-panel h2{font-size:15px;font-weight:800;margin:0 0 13px;color:var(--ink)}.dnd-v3 .v3-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}.dnd-v3 .v3-lane{background:var(--soft);border-radius:14px;padding:10px;min-width:0;border-top:3px solid var(--orange)}.dnd-v3 .v3-lane.late{border-top-color:#c51c1c}.dnd-v3 .v3-lane.done{border-top-color:#24733c}.dnd-v3 .v3-lane-head{display:flex;justify-content:space-between;gap:5px;font-size:12px;font-weight:800;margin:0 0 9px}.dnd-v3 .v3-lane-head span:last-child{font-variant-numeric:tabular-nums}.dnd-v3 .v3-rental-card{background:#fff;border-radius:11px;padding:11px;margin-top:8px;box-shadow:0 3px 9px #4d2a100d;min-width:0}.dnd-v3 .v3-rental-card strong{display:block;font-size:11px;overflow-wrap:anywhere}.dnd-v3 .v3-rental-card span,.dnd-v3 .v3-rental-card small{display:block;font-size:10px;margin-top:3px;color:#66584d;overflow-wrap:anywhere}.dnd-v3 .v3-empty{font-size:10px;color:#8c7c70;padding:8px 2px}
-.dnd-v3 .v3-calendar-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.dnd-v3 .v3-calendar-head strong{font-size:14px}.dnd-v3 .v3-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.dnd-v3 .v3-calendar span{font-size:10px;padding:7px 1px;border-radius:8px}.dnd-v3 .v3-calendar .weekday{font-weight:800;color:#78685b}.dnd-v3 .v3-calendar .day{color:#35271c}.dnd-v3 .v3-calendar .marked{background:#ffe1c2}.dnd-v3 .v3-calendar .today{background:var(--orange);color:#21170e;font-weight:850}.dnd-v3 .v3-note{font-size:10px;color:#786b60;margin:12px 0 0}
-.dnd-v3 .v3-bottom{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,.8fr);gap:14px;margin-top:14px}.dnd-v3 .v3-table-wrap{overflow-x:auto}.dnd-v3 table{width:100%;border-collapse:collapse;min-width:480px}.dnd-v3 th{text-align:left;font-size:10px;color:#78685b;padding:8px;border-bottom:1px solid var(--line);text-transform:uppercase}.dnd-v3 td{font-size:11px;padding:10px 8px;border-bottom:1px solid #f4e9df}.dnd-v3 .v3-pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#fff0df;color:#b65f00;font-size:10px;font-weight:750}.dnd-v3 .v3-stock{margin:12px 0}.dnd-v3 .v3-stock-head{display:flex;justify-content:space-between;gap:8px;font-size:11px;margin-bottom:5px}.dnd-v3 .v3-track{height:8px;border-radius:20px;background:#f2e7dd;overflow:hidden}.dnd-v3 .v3-fill{height:100%;border-radius:20px;background:var(--orange)}.dnd-v3 .v3-links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.dnd-v3 .v3-link{display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;color:#5a3b20;text-decoration:none;font-size:11px}.dnd-v3 .v3-link:hover{border-color:var(--orange);color:#b65f00}
-@media(max-width:900px){.dnd-v3 .v3-layout,.dnd-v3 .v3-bottom{grid-template-columns:1fr}.dnd-v3 .v3-metrics{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:12px}.dnd-v3 .v3-metric:nth-child(3){border-left:0;padding-left:0}}
-@media(max-width:600px){.dnd-v3{padding:12px}.dnd-v3 .v3-heading{align-items:flex-start;flex-direction:column}.dnd-v3 .v3-hero{padding:17px}.dnd-v3 .v3-hero-title{font-size:20px}.dnd-v3 .v3-metric{padding:4px 10px}.dnd-v3 .v3-metric strong{font-size:25px}.dnd-v3 .v3-board{grid-template-columns:1fr}.dnd-v3 .v3-panel{padding:13px}}
+/* SurveyRent / DND dashboard skin */
+:root{--dnd-orange:#ff8400;--dnd-cream:#fff8f0;--dnd-ink:#26180d;--dnd-muted:#806f60;--dnd-border:#f1dfcc}
+body{background:var(--dnd-cream)!important}
+.sidebar-wrapper{background:var(--dnd-orange)!important;color:#24170d!important}
+.sidebar-wrapper .sidebar-header{background:var(--dnd-orange)!important;border-bottom:1px solid rgba(65,35,0,.16)!important}
+.sidebar-wrapper .logo-text,.sidebar-wrapper .logo-text i{color:#24170d!important}
+.sidebar-wrapper .metismenu a{color:#24170d!important;border-radius:10px;margin:2px 10px;padding-left:12px}
+.sidebar-wrapper .metismenu a:hover,.sidebar-wrapper .metismenu li.mm-active>a,.sidebar-wrapper .metismenu li>a.active{background:#fff!important;color:#24170d!important}
+.sidebar-wrapper .metismenu .parent-icon{color:#24170d!important}
+.sidebar-wrapper .metismenu ul{background:rgba(255,255,255,.15)!important}
+.sidebar-wrapper .menu-label{color:#5b3000!important}
+.page-wrapper{background:var(--dnd-cream)!important}
+.page-content{background:var(--dnd-cream)!important;padding:22px 24px!important}
+.dnd-analytics{color:var(--dnd-ink);font-family:inherit}
+.dnd-analytics *{box-sizing:border-box}
+.dnd-analytics .dash-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}
+.dnd-analytics .dash-head h1{font-size:25px;font-weight:800;margin:0 0 3px;color:var(--dnd-ink)}
+.dnd-analytics .dash-head p{font-size:13px;color:var(--dnd-muted);margin:0}
+.dnd-analytics .dash-action{display:inline-flex;align-items:center;gap:8px;background:#241408;color:#fff!important;text-decoration:none;border-radius:12px;padding:12px 18px;font-weight:700;font-size:13px}
+.dnd-analytics .dash-action:hover{background:#4b2a13}
+.dnd-analytics .dash-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:18px}
+.dnd-analytics .metric-card,.dnd-analytics .dash-panel{background:#fff;border:1px solid var(--dnd-border);border-radius:17px;box-shadow:0 7px 20px rgba(91,54,17,.045)}
+.dnd-analytics .metric-card{padding:18px 19px;border-top:4px solid var(--dnd-orange);min-width:0}
+.dnd-analytics .metric-card small{display:block;color:var(--dnd-muted);font-size:13px;margin-bottom:6px}
+.dnd-analytics .metric-card strong{display:block;color:var(--dnd-ink);font-size:27px;line-height:1.2;font-weight:850;overflow-wrap:anywhere}
+.dnd-analytics .metric-card span{display:block;color:#176b3b;font-size:11px;margin-top:5px}
+.dnd-analytics .metric-card span.warn{color:#c82323}
+.dnd-analytics .dash-grid{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(280px,1.1fr);gap:16px;margin-bottom:17px}
+.dnd-analytics .dash-panel{padding:18px;min-width:0}
+.dnd-analytics .dash-panel h2{font-size:15px;font-weight:800;color:var(--dnd-ink);margin:0 0 14px}
+.dnd-analytics .chart-box{height:255px;position:relative}
+.dnd-analytics .donut-box{height:190px;position:relative;max-width:300px;margin:0 auto 10px}
+.dnd-analytics .legend-list{display:grid;gap:8px;margin-top:8px}
+.dnd-analytics .legend-row{display:flex;align-items:center;gap:8px;font-size:12px}
+.dnd-analytics .legend-dot{width:9px;height:9px;border-radius:3px;background:var(--dnd-orange);flex:0 0 auto}
+.dnd-analytics .legend-row strong{margin-left:auto}
+.dnd-analytics .dash-lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:17px}
+.dnd-analytics .rank-row{display:flex;align-items:center;gap:10px;margin:15px 0;font-size:12px}
+.dnd-analytics .rank-row .rank-name{width:105px;flex:0 0 105px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dnd-analytics .rank-track{height:13px;background:#fff0df;border-radius:20px;overflow:hidden;flex:1}
+.dnd-analytics .rank-fill{height:100%;background:var(--dnd-orange);border-radius:20px}
+.dnd-analytics .rank-value{font-weight:800;min-width:20px;text-align:right}
+.dnd-analytics .week-chart{height:190px;display:flex;align-items:flex-end;justify-content:space-around;gap:12px;padding:8px 5px 0}
+.dnd-analytics .week-column{height:100%;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
+.dnd-analytics .week-bar{width:min(28px,65%);height:var(--bar-height);background:linear-gradient(to top,#ff8400 0 72%,#ffd0a0 72% 100%);border-radius:6px 6px 0 0;min-height:3px}
+.dnd-analytics .week-column small{font-size:11px;color:#725f50}
+.dnd-analytics .week-note{font-size:11px;color:var(--dnd-muted);margin:8px 0 0}
+.dnd-analytics .table-scroll{overflow-x:auto}
+.dnd-analytics table{width:100%;border-collapse:collapse;min-width:640px}
+.dnd-analytics th{text-align:left;color:#78685b;font-size:11px;padding:9px 8px;border-bottom:1px solid var(--dnd-border);font-weight:800}
+.dnd-analytics td{font-size:12px;padding:11px 8px;border-bottom:1px solid #f5e9de}
+.dnd-analytics tr:last-child td{border-bottom:0}
+.dnd-analytics .status{font-size:11px;font-weight:750;color:#176b3b}
+.dnd-analytics .status.late{color:#c82323}
+.dnd-analytics .empty-state{font-size:12px;color:var(--dnd-muted);text-align:center;padding:24px 10px}
+@media(max-width:1100px){.dnd-analytics .dash-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dnd-analytics .dash-grid{grid-template-columns:minmax(0,1.5fr) minmax(250px,1fr)}}
+@media(max-width:850px){.dnd-analytics .dash-grid,.dnd-analytics .dash-lower{grid-template-columns:1fr}.page-content{padding:16px!important}}
+@media(max-width:560px){.dnd-analytics .dash-head{align-items:flex-start;flex-direction:column}.dnd-analytics .dash-head h1{font-size:22px}.dnd-analytics .dash-metrics{gap:10px}.dnd-analytics .metric-card{padding:14px}.dnd-analytics .metric-card strong{font-size:22px}.dnd-analytics .dash-panel{padding:14px}.dnd-analytics .chart-box{height:220px}}
 </style>
 
-<div class="dnd-v3">
-    <header class="v3-heading">
-        <div><h1>{{ $pageTitle }}</h1><p>{{ $pageDescription }}</p></div>
-        <div class="v3-date"><i class="bx bx-calendar me-1"></i>{{ now()->translatedFormat('l, d F Y') }}</div>
+<div class="dnd-analytics">
+    <header class="dash-head">
+        <div>
+            <h1>{{ $pageTitle }}</h1>
+            <p>Data operasional · {{ now()->translatedFormat('l, d F Y') }}</p>
+        </div>
+        @if(!$isWarehouse && \Illuminate\Support\Facades\Route::has($createRoute))
+            <a class="dash-action" href="{{ route($createRoute) }}"><i class="bx bx-plus"></i> Sewa Baru</a>
+        @endif
     </header>
 
-    <section class="v3-hero">
-        <h2 class="v3-hero-title">Operasional hari ini</h2>
-        <p class="v3-hero-sub">Ringkasan data operasional Rental DND · {{ now()->translatedFormat('l, d F Y') }}</p>
-        <div class="v3-metrics">
-            <div class="v3-metric"><small>Total penyewaan tercatat</small><strong>{{ number_format($totalRecordedRentals,0,',','.') }}</strong><span>Seluruh status transaksi</span></div>
-            <div class="v3-metric"><small>Sewa aktif</small><strong>{{ number_format($rentalCount,0,',','.') }}</strong><span>Transaksi sedang berjalan</span></div>
-            <div class="v3-metric"><small>Alat tersedia</small><strong>{{ number_format($availableItems,0,',','.') }}</strong><span>Dari {{ number_format($totalItems,0,',','.') }} unit inventaris</span></div>
-            <div class="v3-metric"><small>Segera kembali</small><strong>{{ number_format($attentionCount,0,',','.') }}</strong><span>Perlu tindak lanjut</span></div>
-        </div>
+    <section class="dash-metrics">
+        <article class="metric-card"><small>Pendapatan {{ now()->translatedFormat('F') }}</small><strong>{{ $currency($monthIncome) }}</strong><span>Uang masuk tercatat bulan ini</span></article>
+        <article class="metric-card"><small>Sewa aktif</small><strong>{{ number_format($activeRentals,0,',','.') }}</strong><span>Transaksi sedang berjalan</span></article>
+        <article class="metric-card"><small>Utilisasi alat</small><strong>{{ $utilizationRate }}%</strong><span>{{ number_format($activeRentals,0,',','.') }} sewa aktif · {{ number_format($inventoryTotal,0,',','.') }} unit alat</span></article>
+        <article class="metric-card"><small>Tagihan belum dibayar</small><strong>{{ $currency($unpaidTotal) }}</strong><span class="warn">{{ number_format($lateRentals,0,',','.') }} sewa terlambat</span></article>
     </section>
 
-    <div class="v3-layout">
-        <section class="v3-panel">
-            <h2>Papan penyewaan</h2>
-            <div class="v3-board">
-                <div class="v3-lane"><div class="v3-lane-head"><span>Booking</span><span>{{ number_format((int)($history ?? 0)) }}</span></div><div class="v3-empty">Ringkasan transaksi booking.</div></div>
-                <div class="v3-lane"><div class="v3-lane-head"><span>Disewa</span><span>{{ number_format($rentalCount) }}</span></div>
-                    @forelse($upcomingRentals as $row)
-                        <article class="v3-rental-card"><strong>{{ $row->access ?: 'Penyewaan alat' }}</strong><span>{{ $row->name_company ?: 'Pelanggan' }}</span><small>Kembali {{ $row->date_end ? \Carbon\Carbon::parse($row->date_end)->translatedFormat('d M Y') : '-' }}</small></article>
-                    @empty
-                        <div class="v3-empty">Belum ada jadwal pengembalian dalam rentang pemantauan.</div>
-                    @endforelse
-                </div>
-                <div class="v3-lane late"><div class="v3-lane-head"><span>Perlu perhatian</span><span>{{ number_format((int)($problem ?? 0)) }}</span></div><div class="v3-empty">Transaksi yang memerlukan tindak lanjut.</div></div>
-            </div>
-            <div class="v3-lane done" style="margin-top:10px"><div class="v3-lane-head"><span>Inventaris & riwayat selesai</span><span>{{ number_format((int)($history ?? 0)) }}</span></div><div class="v3-empty">Pantau riwayat penyewaan melalui menu laporan dan riwayat.</div></div>
-        </section>
-
-        <section class="v3-panel">
-            <div class="v3-calendar-head"><strong>{{ now()->translatedFormat('F Y') }}</strong><i class="bx bx-calendar" style="color:var(--orange);font-size:19px"></i></div>
-            <div class="v3-calendar">
-                @foreach(['Min','Sen','Sel','Rab','Kam','Jum','Sab'] as $weekday)<span class="weekday">{{ $weekday }}</span>@endforeach
-                @for($blank=0;$blank<$firstWeekday;$blank++)<span></span>@endfor
-                @for($day=1;$day<=$monthDays;$day++)
-                    <span class="day {{ $day === now()->day ? 'today' : (in_array($day,$dueDays) ? 'marked' : '') }}">{{ $day }}</span>
-                @endfor
-            </div>
-            <p class="v3-note">Tanggal berwarna menandai jadwal pengembalian yang masuk daftar pemantauan.</p>
-        </section>
-    </div>
-
-    <div class="v3-bottom">
-        <section class="v3-panel">
-            <h2>Jadwal pengembalian terdekat</h2>
-            <div class="v3-table-wrap"><table><thead><tr><th>Pelanggan</th><th>No. PO</th><th>Alat / Accessories</th><th>Tanggal kembali</th><th>Status</th></tr></thead><tbody>
-                @forelse($upcomingRentals as $row)
-                    <tr><td><strong>{{ $row->name_company ?: 'Pelanggan' }}</strong></td><td>{{ $row->no_po ?: '-' }}</td><td>{{ \Illuminate\Support\Str::limit($row->access ?: '-',35) }}</td><td>{{ $row->date_end ? \Carbon\Carbon::parse($row->date_end)->translatedFormat('d M Y') : '-' }}</td><td><span class="v3-pill">Aktif</span></td></tr>
+    <section class="dash-grid">
+        <article class="dash-panel">
+            <h2>Tren pendapatan (juta Rp)</h2>
+            <div class="chart-box"><canvas id="dndRevenueChart" aria-label="Grafik tren pendapatan bulanan"></canvas></div>
+        </article>
+        <article class="dash-panel">
+            <h2>Pendapatan per alat</h2>
+            <div class="donut-box"><canvas id="dndItemRevenueChart" aria-label="Grafik pendapatan berdasarkan alat"></canvas></div>
+            <div class="legend-list">
+                @forelse($revenueByItem as $index => $row)
+                    <div class="legend-row"><span class="legend-dot" style="background:{{ ['#ff8400','#241408','#a64b00','#ffd0a0'][$index % 4] }}"></span><span>{{ $row->name }}</span><strong>{{ $currency($row->revenue) }}</strong></div>
                 @empty
-                    <tr><td colspan="5" style="text-align:center;color:#8c7c70;padding:22px">Tidak ada pengembalian dalam rentang pemantauan.</td></tr>
+                    <div class="empty-state">Belum ada data pendapatan per alat.</div>
                 @endforelse
-            </tbody></table></div>
-            @if(!$isWarehouse)
-                <div class="v3-links">@foreach($quickLinks as $link) @if(\Illuminate\Support\Facades\Route::has($link['route']))<a class="v3-link" href="{{ route($link['route']) }}"><i class="bx {{ $link['icon'] }}"></i>{{ $link['label'] }}</a>@endif @endforeach</div>
-            @endif
-        </section>
-        <section class="v3-panel">
-            <h2>Stok tersedia</h2>
-            @forelse($categoryRows as $category)
-                @php $total=(int)$category->total; $available=(int)$category->available; $percent=$total>0?min(100,($available/$total)*100):0; @endphp
-                <div class="v3-stock"><div class="v3-stock-head"><span>{{ optional($category->cat)->name ?? 'Tanpa kategori' }}</span><strong>{{ $available }}/{{ $total }}</strong></div><div class="v3-track"><div class="v3-fill" style="width:{{ $percent }}%"></div></div></div>
+            </div>
+        </article>
+    </section>
+
+    <section class="dash-lower">
+        <article class="dash-panel">
+            <h2>Alat paling sering disewa (kali)</h2>
+            @forelse($topItems as $row)
+                <div class="rank-row">
+                    <span class="rank-name" title="{{ $row->name }}">{{ $row->name }}</span>
+                    <div class="rank-track"><div class="rank-fill" style="width:{{ min(100,($row->rental_count / $topMax) * 100) }}%"></div></div>
+                    <span class="rank-value">{{ $row->rental_count }}</span>
+                </div>
             @empty
-                <div class="v3-empty">Belum ada data inventaris.</div>
+                <div class="empty-state">Belum ada data penyewaan alat.</div>
             @endforelse
-        </section>
-    </div>
+        </article>
+        <article class="dash-panel">
+            <h2>Aktivitas unit minggu ini</h2>
+            <div class="week-chart">
+                @foreach($weeklyActivity as $index => $count)
+                    <div class="week-column"><div class="week-bar" style="--bar-height:{{ max(3,($count / $weeklyMax) * 88) }}%"></div><small>{{ $weekdayLabels[$index] }}</small></div>
+                @endforeach
+            </div>
+            <p class="week-note">Jumlah transaksi berdasarkan tanggal mulai sewa.</p>
+        </article>
+    </section>
+
+    <section class="dash-panel">
+        <h2>Pengembalian yang perlu dipantau</h2>
+        <div class="table-scroll">
+            <table>
+                <thead><tr><th>Penyewa</th><th>Alat</th><th>Kembali</th><th>Status</th></tr></thead>
+                <tbody>
+                @forelse($returnWatch as $row)
+                    @php
+                        $customerName = $row->name_company ?: optional($row->cust)->name ?: 'Pelanggan';
+                        $itemName = optional($row->item)->name ?: ($row->access?->pluck('name')->filter()->join(', ') ?: 'Alat rental');
+                        $isLate = $row->date_end && \Carbon\Carbon::parse($row->date_end)->isPast();
+                    @endphp
+                    <tr>
+                        <td>{{ $customerName }}</td>
+                        <td>{{ $itemName }}</td>
+                        <td>{{ $row->date_end ? \Carbon\Carbon::parse($row->date_end)->translatedFormat('d M') : '-' }}</td>
+                        <td><span class="status {{ $isLate ? 'late' : '' }}">{{ $isLate ? 'Terlambat' : 'Aktif' }}</span></td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4" class="empty-state">Belum ada jadwal pengembalian dalam 14 hari ke depan.</td></tr>
+                @endforelse
+                </tbody>
+            </table>
+        </div>
+    </section>
 </div>
+
+@push('js')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (typeof Chart === 'undefined') return;
+    const revenueCanvas = document.getElementById('dndRevenueChart');
+    if (revenueCanvas) {
+        new Chart(revenueCanvas, {
+            type: 'line',
+            data: {
+                labels: @json($monthLabels),
+                datasets: [{
+                    label: 'Pendapatan',
+                    data: @json($monthlyRevenue),
+                    borderColor: '#ff8400',
+                    backgroundColor: 'rgba(255,132,0,.18)',
+                    borderWidth: 3,
+                    pointRadius: 4,
+                    pointBackgroundColor: '#fff',
+                    pointBorderColor: '#c96500',
+                    pointBorderWidth: 2,
+                    fill: true,
+                    tension: .32
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => 'Rp' + new Intl.NumberFormat('id-ID').format(ctx.raw) } } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#f2e7dd' }, ticks: { callback: (value) => new Intl.NumberFormat('id-ID',{notation:'compact'}).format(value) } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+    }
+    const donutCanvas = document.getElementById('dndItemRevenueChart');
+    if (donutCanvas) {
+        new Chart(donutCanvas, {
+            type: 'doughnut',
+            data: {
+                labels: @json($revenueNames),
+                datasets: [{ data: @json($revenueValues), backgroundColor: ['#ff8400','#241408','#a64b00','#ffd0a0'], borderWidth: 0, hoverOffset: 5 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { display: false } } }
+        });
+    }
+});
+</script>
+@endpush
