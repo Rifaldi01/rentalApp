@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
+use App\Support\DashboardAnalytics;
 use App\Models\Customer;
 use App\Models\Item;
 use App\Models\Rental;
