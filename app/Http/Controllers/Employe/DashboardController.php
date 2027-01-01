@@ -30,18 +30,28 @@ class DashboardController extends Controller
         $accessoryRented = (int) AccessoriesCategory::where('status_acces', 1)->sum('accessories_quantity');
         $accessoryMaintenance = (int) MaintenanceAccessories::where('status', 0)->sum('qty');
 
-        $activeRentals = Rental::with(['cust', 'item'])
-            ->where('status', 1)
-            ->orderBy('date_end')
-            ->get();
+        $activeRentals = Rental::with('cust')->where('status', 1)->orderBy('date_end')->get();
 
-        $formatRental = function ($rental) {
+        // item_id pada data lama dapat berupa ID tunggal atau JSON array.
+        $extractItemIds = function ($value) {
+            if (is_array($value)) return $value;
+            $decoded = json_decode((string) $value, true);
+            if (is_array($decoded)) return $decoded;
+            return is_numeric($value) ? [(int) $value] : [];
+        };
+
+        $allActiveItemIds = $activeRentals->flatMap(fn ($rental) => $extractItemIds($rental->item_id))
+            ->filter()->unique()->values();
+        $itemNames = Item::whereIn('id', $allActiveItemIds)->pluck('name', 'id');
+
+        $formatRental = function ($rental) use ($extractItemIds, $itemNames) {
             $rental->dashboard_customer = $rental->name_company ?: optional($rental->cust)->name ?: 'Pelanggan';
-            $rental->dashboard_item_name = optional($rental->item)->name ?: 'Alat tidak tersedia';
+            $rental->dashboard_item_name = collect($extractItemIds($rental->item_id))
+                ->map(fn ($id) => $itemNames[$id] ?? null)->filter()->join(', ') ?: 'Alat tidak tersedia';
             return $rental;
         };
 
-        $outgoingToday = Rental::with(['cust', 'item'])
+        $outgoingToday = Rental::with('cust')
             ->where('status', 1)
             ->whereDate('date_start', $today)
             ->orderBy('date_start')
@@ -78,15 +88,9 @@ class DashboardController extends Controller
             ];
         });
 
-        $categoryUtilization = Category::query()->get()->map(function ($category) {
+        $categoryUtilization = Category::query()->get()->map(function ($category) use ($allActiveItemIds) {
             $total = Item::where('cat_id', $category->id)->where('status', '!=', 3)->count();
-            $rented = Rental::where('status', 1)->where('item_id', function ($query) use ($category) {
-                $query->select('id')->from('items')->where('cat_id', $category->id)->limit(1);
-            })->count();
-
-            $rented = Item::where('cat_id', $category->id)
-                ->whereIn('id', Rental::where('status', 1)->select('item_id'))
-                ->count();
+            $rented = Item::where('cat_id', $category->id)->whereIn('id', $allActiveItemIds)->count();
 
             return [
                 'name' => $category->name,
