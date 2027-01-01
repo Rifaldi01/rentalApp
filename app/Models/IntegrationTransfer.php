@@ -25,7 +25,15 @@ class IntegrationTransfer extends Model
             }
 
             \Illuminate\Support\Facades\DB::afterCommit(function () use ($transfer) {
+                try {
                 event(new \App\Events\IntegrationTransferUpdated($transfer));
+            } catch (\Throwable $exception) {
+                \Illuminate\Support\Facades\Log::error('Broadcast event gagal; proses Web Push tetap dilanjutkan.', [
+                    'transfer_id' => $transfer->id,
+                    'transfer_uuid' => $transfer->transfer_uuid,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
             });
         });
 
@@ -35,7 +43,15 @@ class IntegrationTransfer extends Model
             }
 
             \Illuminate\Support\Facades\DB::afterCommit(function () use ($transfer) {
+                try {
                 event(new \App\Events\IntegrationTransferUpdated($transfer));
+            } catch (\Throwable $exception) {
+                \Illuminate\Support\Facades\Log::error('Broadcast event gagal; proses Web Push tetap dilanjutkan.', [
+                    'transfer_id' => $transfer->id,
+                    'transfer_uuid' => $transfer->transfer_uuid,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
             });
         });
         static::created(function (self $transfer) {
